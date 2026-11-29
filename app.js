@@ -9,17 +9,27 @@
   // ---------- 単語データ（重複を除いて結合） ----------
   const WORDS = (() => {
     const seen = new Set();
-    const raw = [].concat(
-      WORDS_RAW,
-      typeof WORDS_RAW2 !== "undefined" ? WORDS_RAW2 : [],
-      typeof WORDS_RAW3 !== "undefined" ? WORDS_RAW3 : []
-    );
+    // words.js〜words9.js の WORDS_RAW, WORDS_RAW2 … を順に結合
+    const raw = [];
+    const lists = [
+      typeof WORDS_RAW !== "undefined" && WORDS_RAW,
+      typeof WORDS_RAW2 !== "undefined" && WORDS_RAW2,
+      typeof WORDS_RAW3 !== "undefined" && WORDS_RAW3,
+      typeof WORDS_RAW4 !== "undefined" && WORDS_RAW4,
+      typeof WORDS_RAW5 !== "undefined" && WORDS_RAW5,
+      typeof WORDS_RAW6 !== "undefined" && WORDS_RAW6,
+      typeof WORDS_RAW7 !== "undefined" && WORDS_RAW7,
+      typeof WORDS_RAW8 !== "undefined" && WORDS_RAW8,
+      typeof WORDS_RAW9 !== "undefined" && WORDS_RAW9,
+    ];
+    for (const l of lists) if (Array.isArray(l)) raw.push(...l);
+    const ja = typeof EX_JA !== "undefined" ? EX_JA : {};
     const list = [];
-    for (const [word, pos, meaning, example, level, category] of raw) {
+    for (const [word, pos, meaning, example, level, category, exampleJa] of raw) {
       const id = word.toLowerCase();
       if (seen.has(id)) continue;
       seen.add(id);
-      list.push({ id, word, pos, meaning, example, level, category, idiom: pos === "句" });
+      list.push({ id, word, pos, meaning, example, exampleJa: exampleJa || ja[id] || "", level, category, idiom: pos === "句" });
     }
     return list;
   })();
@@ -288,7 +298,7 @@
     $("sheet").className = "sheet";
     $("progressBar").style.width = `${(quiz.index / quiz.items.length) * 100}%`;
     $("qNum").textContent = `${quiz.index + 1}/${quiz.items.length}`;
-    $("qMeta").textContent = `${LEVEL_LABEL[w.level]} · ${w.idiom ? "熟語" : w.pos} · ${w.category}`;
+    $("qMeta").textContent = [LEVEL_LABEL[w.level], w.idiom ? "熟語" : w.pos, w.category === "熟語" ? "" : w.category].filter(Boolean).join(" · ");
     $("qHint").textContent = MODE_HINT[mode];
     $("flashBack").className = "flash-back";
 
@@ -366,6 +376,7 @@
     $("sWord").textContent = w.word;
     $("sMeaning").textContent = `［${w.idiom ? "熟語" : w.pos}］${w.meaning}`;
     $("sExample").textContent = w.example;
+    $("sExampleJa").textContent = w.exampleJa;
     $("nextBtn").textContent = quiz.index + 1 < quiz.items.length ? "次へ" : "結果を見る";
     $("sheet").className = `sheet open ${ok ? "ok" : "ng"}`;
     if (quiz.mode !== "en2ja" && quiz.mode !== "listen" && settings.autoSpeak) speak(w.word);
@@ -384,7 +395,7 @@
     if (quiz.flipped) return;
     quiz.flipped = true;
     const w = quiz.items[quiz.index];
-    $("flashBack").innerHTML = `<div class="fb-main">${esc(w.meaning)}</div><div class="fb-sub">${esc(w.example)}</div>`;
+    $("flashBack").innerHTML = `<div class="fb-main">${esc(w.meaning)}</div><div class="fb-sub">${esc(w.example)}</div><div class="fb-ja">${esc(w.exampleJa)}</div>`;
     $("flashBack").className = "flash-back show";
     $("flipBtn").style.display = "none";
     $("judgeBtns").classList.add("show");
@@ -461,6 +472,7 @@
         <div><span class="wl-word">${esc(w.word)}</span><span class="wl-pos">${w.idiom ? "熟語" : esc(w.pos)} · ${LEVEL_LABEL[w.level]}</span></div>
         <div class="wl-mean">${esc(w.meaning)}</div>
         <div class="wl-ex">${esc(w.example)}</div>
+        <div class="wl-ja">${esc(w.exampleJa)}</div>
       </div>
       <button class="wl-speak" data-say="${esc(w.word)}" aria-label="発音">🔊</button>
     </li>`;
@@ -472,7 +484,7 @@
         (listLevel === "weak" && isWeak(w.id)) ||
         (listLevel === "idiom" && w.idiom) ||
         String(w.level) === listLevel) &&
-      (!q || w.word.toLowerCase().includes(q) || w.meaning.includes(q)));
+      (!q || w.word.toLowerCase().includes(q) || w.meaning.includes(q) || w.example.toLowerCase().includes(q)));
     $("listCount").textContent = `${list.length}語`;
     $("wordList").innerHTML = list.map(wordItem).join("");
   };
