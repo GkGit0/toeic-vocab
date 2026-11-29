@@ -33,8 +33,30 @@
         <dl class="mini-stats">
           <div><dt>覚えた</dt><dd id="statMastered">0</dd></div>
           <div><dt>苦手</dt><dd id="statWeak">0</dd></div>
-          <div><dt>全単語</dt><dd id="statTotal">0</dd></div>
+          <div><dt>全収録</dt><dd id="statTotal">0</dd></div>
         </dl>
+      </div>
+      <div class="today">
+        <div><span>今日の回答</span><b id="todayCount">0</b></div>
+        <div><span>連続学習</span><b id="streakDays">0日</b></div>
+        <div><span>今日の正答率</span><b id="todayRate">—</b></div>
+      </div>
+
+      <h2 class="label">出題形式</h2>
+      <div class="modes" id="modeSeg">
+        <button data-v="en2ja"><span class="mode-ic">A→あ</span><span>意味を選ぶ</span></button>
+        <button data-v="ja2en"><span class="mode-ic">あ→A</span><span>英語を選ぶ</span></button>
+        <button data-v="listen"><span class="mode-ic">🎧</span><span>リスニング</span></button>
+        <button data-v="cloze"><span class="mode-ic">_ _</span><span>例文穴埋め</span></button>
+        <button data-v="spell"><span class="mode-ic">⌨︎</span><span>スペル</span></button>
+        <button data-v="flash"><span class="mode-ic">⇄</span><span>単語カード</span></button>
+      </div>
+
+      <h2 class="label">種類</h2>
+      <div class="segmented" id="kindSeg">
+        <button data-v="all">すべて</button>
+        <button data-v="word">単語</button>
+        <button data-v="idiom">熟語</button>
       </div>
 
       <h2 class="label">レベル</h2>
@@ -45,11 +67,12 @@
         <button data-v="3">860+</button>
       </div>
 
-      <h2 class="label">出題形式</h2>
-      <div class="modes" id="modeSeg">
-        <button data-v="en2ja"><span class="mode-ic">A→あ</span><span>意味を選ぶ</span></button>
-        <button data-v="ja2en"><span class="mode-ic">あ→A</span><span>英単語を選ぶ</span></button>
-        <button data-v="spell"><span class="mode-ic">⌨︎</span><span>スペルを書く</span></button>
+      <h2 class="label">出題範囲</h2>
+      <div class="segmented" id="targetSeg">
+        <button data-v="all">すべて</button>
+        <button data-v="new">未学習</button>
+        <button data-v="weak">苦手</button>
+        <button data-v="review">覚えた</button>
       </div>
 
       <h2 class="label">問題数</h2>
@@ -62,16 +85,21 @@
 
       <div class="card list-card">
         <label class="switch-row">
-          <span>苦手な単語だけ</span>
-          <input type="checkbox" id="weakOnly"><i class="switch"></i>
-        </label>
-        <label class="switch-row">
           <span>発音を自動再生</span>
           <input type="checkbox" id="autoSpeak"><i class="switch"></i>
         </label>
+        <label class="switch-row">
+          <span>苦手な単語を優先して出す</span>
+          <input type="checkbox" id="weakFirst"><i class="switch"></i>
+        </label>
       </div>
 
-      <button id="resetBtn" class="link-btn">学習記録をリセット</button>
+      <h2 class="label">データ</h2>
+      <div class="card list-card">
+        <button class="row-btn" id="exportBtn">学習記録をコピー<small>別の端末へ引き継ぐ</small></button>
+        <button class="row-btn" id="importBtn">学習記録を読み込む<small>コピーした記録を貼り付け</small></button>
+        <button class="row-btn danger" id="resetBtn">学習記録をリセット</button>
+      </div>
     </div>
     <div class="bottom-action">
       <button id="startBtn" class="btn-primary">スタート<small id="poolInfo"></small></button>
@@ -93,6 +121,7 @@
         <button data-v="1">600</button>
         <button data-v="2">730</button>
         <button data-v="3">860+</button>
+        <button data-v="idiom">熟語</button>
         <button data-v="weak">苦手</button>
       </div>
       <p id="listCount" class="muted center"></p>
@@ -109,7 +138,9 @@
     </div>
     <div class="quiz-body">
       <p id="qMeta" class="q-meta"></p>
+      <p id="qHint" class="q-hint"></p>
       <div id="question" class="question"></div>
+      <div id="flashBack" class="flash-back"></div>
       <button id="qSpeak" class="speak-btn" aria-label="発音を聞く">🔊</button>
     </div>
     <div class="quiz-answer">
@@ -121,6 +152,13 @@
           <button type="submit" class="btn-primary">答える</button>
         </div>
       </form>
+      <div id="flashActions" class="flash-actions">
+        <button type="button" id="flipBtn" class="btn-primary">答えを見る</button>
+        <div id="judgeBtns" class="judge">
+          <button type="button" id="flashNg" class="btn-ng">まだ</button>
+          <button type="button" id="flashOk" class="btn-ok">覚えた</button>
+        </div>
+      </div>
     </div>
 
     <!-- 解答後のシート -->
@@ -161,8 +199,11 @@
     <button data-view="list"><span class="tab-ic">≡</span>単語帳</button>
   </nav>
 
+  <div id="toast" class="toast"></div>
+
   <script src="words.js"></script>
   <script src="words2.js"></script>
+  <script src="words3.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

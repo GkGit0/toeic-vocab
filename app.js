@@ -1,6 +1,7 @@
 (() => {
   const STATS_KEY = "toeic-vocab-stats-v1";
   const SETTINGS_KEY = "toeic-vocab-settings-v1";
+  const DAILY_KEY = "toeic-vocab-daily-v1";
   const LEVEL_LABEL = { 1: "600点", 2: "730点", 3: "860点+" };
   const RING_LEN = 2 * Math.PI * 52;
   const $ = (id) => document.getElementById(id);
@@ -8,13 +9,17 @@
   // ---------- 単語データ（重複を除いて結合） ----------
   const WORDS = (() => {
     const seen = new Set();
-    const raw = WORDS_RAW.concat(typeof WORDS_RAW2 !== "undefined" ? WORDS_RAW2 : []);
+    const raw = [].concat(
+      WORDS_RAW,
+      typeof WORDS_RAW2 !== "undefined" ? WORDS_RAW2 : [],
+      typeof WORDS_RAW3 !== "undefined" ? WORDS_RAW3 : []
+    );
     const list = [];
     for (const [word, pos, meaning, example, level, category] of raw) {
       const id = word.toLowerCase();
       if (seen.has(id)) continue;
       seen.add(id);
-      list.push({ id, word, pos, meaning, example, level, category });
+      list.push({ id, word, pos, meaning, example, level, category, idiom: pos === "句" });
     }
     return list;
   })();
@@ -23,21 +28,38 @@
   // ---------- 保存データ ----------
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let stats = load(STATS_KEY, {});
+  let daily = load(DAILY_KEY, {});
   const settings = Object.assign(
-    { level: "all", mode: "en2ja", count: "20", weakOnly: false, autoSpeak: true },
+    { level: "all", mode: "en2ja", count: "20", kind: "all", target: "all", autoSpeak: true, weakFirst: false },
     load(SETTINGS_KEY, {})
   );
+  if (settings.weakOnly) { settings.target = "weak"; delete settings.weakOnly; } // 旧設定からの移行
   const saveStats = () => localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  const saveDaily = () => localStorage.setItem(DAILY_KEY, JSON.stringify(daily));
   const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+
+  const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const record = (id, ok) => {
     const s = stats[id] || { ok: 0, ng: 0, streak: 0 };
     if (ok) { s.ok++; s.streak++; } else { s.ng++; s.streak = 0; }
+    s.last = Date.now();
     stats[id] = s;
     saveStats();
+    const d = daily[dayKey()] || { n: 0, ok: 0 };
+    d.n++; if (ok) d.ok++;
+    daily[dayKey()] = d;
+    saveDaily();
   };
-  // 間違えたことがあり、まだ2回連続で正解していない単語 = 苦手
+  // 間違えたことがあり、まだ2回連続で正解していない = 苦手 / 2回連続正解 = 覚えた
   const isWeak = (id) => { const s = stats[id]; return !!s && s.ng > 0 && s.streak < 2; };
   const isMastered = (id) => { const s = stats[id]; return !!s && s.streak >= 2; };
+  const streakDays = () => {
+    const d = new Date();
+    if (!daily[dayKey(d)]) d.setDate(d.getDate() - 1); // 今日まだなら昨日から数える
+    let n = 0;
+    while (daily[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
 
   // ---------- ユーティリティ ----------
   const shuffle = (arr) => {
@@ -50,6 +72,14 @@
   };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const normalize = (s) => s.trim().toLowerCase().replace(/\s+/g, " ").replace(/[’‘]/g, "'");
+  const toast = (msg) => {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
+  };
+
   let enVoice = null;
   const pickVoice = () => {
     const vs = speechSynthesis.getVoices();
@@ -57,19 +87,60 @@
               vs.find((v) => v.lang === "en-US") || vs.find((v) => v.lang.startsWith("en")) || null;
   };
   if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-  const speak = (text) => {
+  const speak = (text, rate = 0.9) => {
     if (!("speechSynthesis" in window)) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-US";
     if (enVoice) u.voice = enVoice;
-    u.rate = 0.9;
+    u.rate = rate;
     speechSynthesis.speak(u);
   };
   const setRing = (el, ratio) => {
     el.style.strokeDasharray = RING_LEN;
     el.style.strokeDashoffset = RING_LEN * (1 - Math.max(0, Math.min(1, ratio)));
     el.style.opacity = ratio > 0 ? 1 : 0;
+  };
+
+  // ---------- 例文穴埋め：例文の中から見出し語（活用形を含む）を探す ----------
+  const IRREGULAR = {
+    be: "be|is|are|was|were|been|being|am", take: "take|takes|took|taken|taking", come: "come|comes|came|coming",
+    go: "go|goes|went|gone|going", bring: "bring|brings|brought|bringing", draw: "draw|draws|drew|drawn|drawing",
+    fall: "fall|falls|fell|fallen|falling", lead: "lead|leads|led|leading", lay: "lay|lays|laid|laying",
+    pay: "pay|pays|paid|paying", send: "send|sends|sent|sending", hold: "hold|holds|held|holding",
+    give: "give|gives|gave|given|giving", get: "get|gets|got|gotten|getting", make: "make|makes|made|making",
+    keep: "keep|keeps|kept|keeping", see: "see|sees|saw|seen|seeing", find: "find|finds|found|finding",
+    run: "run|runs|ran|running", hang: "hang|hangs|hung|hanging", sit: "sit|sits|sat|sitting",
+    stand: "stand|stands|stood|standing", write: "write|writes|wrote|written|writing", leave: "leave|leaves|left|leaving",
+    buy: "buy|buys|bought|buying", sell: "sell|sells|sold|selling", wear: "wear|wears|wore|worn|wearing",
+    put: "put|puts|putting", cut: "cut|cuts|cutting", set: "set|sets|setting", hear: "hear|hears|heard|hearing",
+    pick: "pick|picks|picked|picking", lose: "lose|loses|lost|losing", build: "build|builds|built|building",
+    teach: "teach|teaches|taught|teaching", think: "think|thinks|thought|thinking", feel: "feel|feels|felt|feeling",
+    meet: "meet|meets|met|meeting", tell: "tell|tells|told|telling", say: "say|says|said|saying",
+    win: "win|wins|won|winning", begin: "begin|begins|began|begun|beginning", break: "break|breaks|broke|broken|breaking",
+    rise: "rise|rises|rose|risen|rising", grow: "grow|grows|grew|grown|growing", show: "show|shows|showed|shown|showing",
+    "one's": "my|your|his|her|its|our|their|one's",
+  };
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tokenRe = (t) => {
+    const k = t.toLowerCase();
+    if (IRREGULAR[k]) return `(?:${IRREGULAR[k]})`;
+    if (/^[a-z]+$/.test(k) && k.length > 3) {
+      if (k.endsWith("e")) return `${escRe(k.slice(0, -1))}[a-z]*`;
+      if (k.endsWith("y")) return `${escRe(k.slice(0, -1))}(?:y|ie|i)[a-z]*`;
+      return `${escRe(k)}[a-z]*`;
+    }
+    return `${escRe(k)}(?:s|es|d|ed)?`;
+  };
+  const clozeCache = new Map();
+  const clozeOf = (w) => {
+    if (clozeCache.has(w.id)) return clozeCache.get(w.id);
+    const tokens = w.word.replace(/[(),]/g, " ").split(/[\s-]+/).filter(Boolean);
+    const re = new RegExp(`(^|[^A-Za-z])(${tokens.map(tokenRe).join("[\\s-]+")})(?![A-Za-z])`, "i");
+    const m = w.example.match(re);
+    const res = m ? { before: w.example.slice(0, m.index + m[1].length), hit: m[2], after: w.example.slice(m.index + m[0].length) } : null;
+    clozeCache.set(w.id, res);
+    return res;
   };
 
   // ---------- 画面切り替え ----------
@@ -82,7 +153,6 @@
   };
   document.querySelectorAll("#tabbar button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
 
-  // セグメントコントロール
   const bindSeg = (id, getter, setter) => {
     const seg = $(id);
     const paint = () => seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === getter()));
@@ -98,44 +168,90 @@
   // ---------- ホーム ----------
   const pool = () => WORDS.filter((w) =>
     (settings.level === "all" || String(w.level) === settings.level) &&
-    (!settings.weakOnly || isWeak(w.id)));
+    (settings.kind === "all" || (settings.kind === "idiom") === w.idiom) &&
+    (settings.target === "all" ||
+      (settings.target === "new" && !stats[w.id]) ||
+      (settings.target === "weak" && isWeak(w.id)) ||
+      (settings.target === "review" && isMastered(w.id))) &&
+    (settings.mode !== "cloze" || clozeOf(w)));
 
   const renderHome = () => {
     const mastered = WORDS.filter((w) => isMastered(w.id)).length;
-    const weak = WORDS.filter((w) => isWeak(w.id)).length;
     $("statMastered").textContent = mastered;
-    $("statWeak").textContent = weak;
+    $("statWeak").textContent = WORDS.filter((w) => isWeak(w.id)).length;
     $("statTotal").textContent = WORDS.length;
     $("masteredPct").textContent = `${Math.round((mastered / WORDS.length) * 100)}%`;
     requestAnimationFrame(() => setRing($("ringFg"), mastered / WORDS.length));
+    const t = daily[dayKey()];
+    $("todayCount").textContent = t ? t.n : 0;
+    $("todayRate").textContent = t && t.n ? `${Math.round((t.ok / t.n) * 100)}%` : "—";
+    $("streakDays").textContent = `${streakDays()}日`;
+
     const n = pool().length;
     const count = Number(settings.count);
-    $("poolInfo").textContent = n
-      ? `対象 ${n}語から ${count && count < n ? count : n}問`
-      : settings.weakOnly ? "苦手な単語はまだありません" : "対象の単語がありません";
+    const empty = { weak: "苦手な単語はまだありません", new: "未学習の単語はありません", review: "覚えた単語はまだありません" };
+    $("poolInfo").textContent = n ? `対象 ${n}語から ${count && count < n ? count : n}問` : (empty[settings.target] || "対象の単語がありません");
     $("startBtn").disabled = n === 0;
   };
 
+  bindSeg("modeSeg", () => settings.mode, (v) => { settings.mode = v; saveSettings(); renderHome(); });
+  bindSeg("kindSeg", () => settings.kind, (v) => { settings.kind = v; saveSettings(); renderHome(); });
   bindSeg("levelSeg", () => settings.level, (v) => { settings.level = v; saveSettings(); renderHome(); });
-  bindSeg("modeSeg", () => settings.mode, (v) => { settings.mode = v; saveSettings(); });
+  bindSeg("targetSeg", () => settings.target, (v) => { settings.target = v; saveSettings(); renderHome(); });
   bindSeg("countSeg", () => settings.count, (v) => { settings.count = v; saveSettings(); renderHome(); });
-  $("weakOnly").checked = settings.weakOnly;
-  $("autoSpeak").checked = settings.autoSpeak;
-  $("weakOnly").addEventListener("change", (e) => { settings.weakOnly = e.target.checked; saveSettings(); renderHome(); });
-  $("autoSpeak").addEventListener("change", (e) => { settings.autoSpeak = e.target.checked; saveSettings(); });
+  for (const k of ["autoSpeak", "weakFirst"]) {
+    $(k).checked = settings[k];
+    $(k).addEventListener("change", (e) => { settings[k] = e.target.checked; saveSettings(); });
+  }
+
+  // 記録の引き継ぎ（PC ⇄ iPhone）
+  $("exportBtn").addEventListener("click", async () => {
+    const code = "TOEIC1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ stats, daily }))));
+    try {
+      await navigator.clipboard.writeText(code);
+      toast("記録をコピーしました。別の端末で「読み込む」に貼り付けてください");
+    } catch {
+      prompt("このコードをコピーして、別の端末で読み込んでください", code);
+    }
+  });
+  $("importBtn").addEventListener("click", () => {
+    const code = (prompt("コピーした学習記録を貼り付けてください") || "").trim();
+    if (!code) return;
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(code.replace(/^TOEIC1:/, "")))));
+      if (!data || typeof data.stats !== "object") throw new Error();
+      // 同じ単語は回答数の多い方を残してマージ
+      for (const [id, s] of Object.entries(data.stats)) {
+        const cur = stats[id];
+        if (!cur || (s.ok + s.ng) > (cur.ok + cur.ng)) stats[id] = s;
+      }
+      for (const [d, v] of Object.entries(data.daily || {})) {
+        if (!daily[d] || v.n > daily[d].n) daily[d] = v;
+      }
+      saveStats(); saveDaily(); renderHome();
+      toast("学習記録を読み込みました");
+    } catch {
+      alert("読み込めませんでした。コードが正しいか確認してください。");
+    }
+  });
   $("resetBtn").addEventListener("click", () => {
-    if (!confirm("学習記録をすべて消去しますか？")) return;
-    stats = {};
-    saveStats();
-    renderHome();
+    if (!confirm("学習記録をすべて消去しますか？（元に戻せません）")) return;
+    stats = {}; daily = {};
+    saveStats(); saveDaily(); renderHome();
+    toast("リセットしました");
   });
 
   // ---------- クイズ ----------
   let quiz = null;
+  const MODE_HINT = {
+    en2ja: "", ja2en: "", spell: "英語で書いてください",
+    listen: "音声を聞いて意味を選んでください", cloze: "空欄に入る語句を選んでください", flash: "意味を思い浮かべてからめくってください",
+  };
 
-  const startQuiz = (words) => {
-    const count = Number(settings.count);
-    const list = shuffle(words);
+  const startQuiz = (words, countOverride) => {
+    const count = countOverride ?? Number(settings.count);
+    let list = shuffle(words);
+    if (settings.weakFirst) list.sort((a, b) => isWeak(b.id) - isWeak(a.id));
     quiz = { mode: settings.mode, items: count > 0 ? list.slice(0, count) : list, index: 0, correct: 0, wrong: [], answered: false };
     showView("quiz");
     renderQuestion();
@@ -143,12 +259,13 @@
   $("startBtn").addEventListener("click", () => startQuiz(pool()));
 
   const makeChoices = (target, key) => {
-    // 同じ品詞・同じレベルの単語を優先して紛らわしい選択肢にする
-    const others = WORDS.filter((w) => w.id !== target.id && w[key] !== target[key]);
+    // 熟語なら熟語、単語なら同じ品詞・同じレベルを優先して紛らわしい選択肢にする
+    const others = WORDS.filter((w) => w.id !== target.id && w[key] !== target[key] && w.idiom === target.idiom);
     const tiers = [
       others.filter((w) => w.pos === target.pos && w.level === target.level),
       others.filter((w) => w.pos === target.pos),
       others,
+      WORDS.filter((w) => w.id !== target.id),
     ];
     const picked = [];
     const used = new Set([target[key]]);
@@ -165,32 +282,54 @@
 
   const renderQuestion = () => {
     const w = quiz.items[quiz.index];
+    const mode = quiz.mode;
     quiz.answered = false;
+    quiz.flipped = false;
     $("sheet").className = "sheet";
     $("progressBar").style.width = `${(quiz.index / quiz.items.length) * 100}%`;
     $("qNum").textContent = `${quiz.index + 1}/${quiz.items.length}`;
-    $("qMeta").textContent = `${LEVEL_LABEL[w.level]} · ${w.pos} · ${w.category}`;
+    $("qMeta").textContent = `${LEVEL_LABEL[w.level]} · ${w.idiom ? "熟語" : w.pos} · ${w.category}`;
+    $("qHint").textContent = MODE_HINT[mode];
+    $("flashBack").className = "flash-back";
 
     const q = $("question");
-    const en = quiz.mode === "en2ja";
-    q.className = en ? "question" : "question ja";
-    q.textContent = en ? w.word : w.meaning;
-    $("qSpeak").classList.toggle("hidden", !en);
-    if (en && settings.autoSpeak) speak(w.word);
+    const sp = $("qSpeak");
+    sp.classList.remove("hidden", "huge");
+    if (mode === "en2ja" || mode === "flash") {
+      q.className = "question";
+      q.textContent = w.word;
+    } else if (mode === "listen") {
+      q.className = "question listen";
+      q.textContent = "";
+      sp.classList.add("huge");
+    } else if (mode === "cloze") {
+      const c = clozeOf(w);
+      q.className = "question cloze";
+      q.innerHTML = `${esc(c.before)}<span class="blank">&nbsp;</span>${esc(c.after)}`;
+      sp.classList.add("hidden");
+    } else {
+      q.className = "question ja";
+      q.textContent = w.meaning;
+      sp.classList.add("hidden");
+    }
+    if (mode === "listen" || ((mode === "en2ja" || mode === "flash") && settings.autoSpeak)) speak(w.word);
 
     const choices = $("choices");
     choices.innerHTML = "";
-    const spell = quiz.mode === "spell";
-    $("spellForm").classList.toggle("show", spell);
-    choices.style.display = spell ? "none" : "";
+    const uses4 = ["en2ja", "ja2en", "listen", "cloze"].includes(mode);
+    choices.style.display = uses4 ? "" : "none";
+    $("spellForm").classList.toggle("show", mode === "spell");
+    $("flashActions").classList.toggle("show", mode === "flash");
+    $("flipBtn").style.display = "";
+    $("judgeBtns").classList.remove("show");
 
-    if (spell) {
+    if (mode === "spell") {
       const input = $("spellInput");
       input.value = "";
       input.placeholder = `${w.word[0]}${"・".repeat(Math.max(0, Math.min(w.word.length - 1, 12)))}（${w.word.length}文字）`;
       setTimeout(() => input.focus(), 50);
-    } else {
-      const key = en ? "meaning" : "word";
+    } else if (uses4) {
+      const key = mode === "en2ja" || mode === "listen" ? "meaning" : "word";
       for (const c of makeChoices(w, key)) {
         const b = document.createElement("button");
         b.type = "button";
@@ -201,7 +340,7 @@
       }
     }
   };
-  $("qSpeak").addEventListener("click", () => speak(quiz.items[quiz.index].word));
+  $("qSpeak").addEventListener("click", () => speak(quiz.items[quiz.index].word, quiz.mode === "listen" ? 0.8 : 0.9));
 
   const answer = (ok, clicked) => {
     if (quiz.answered) return;
@@ -217,15 +356,19 @@
       else b.classList.add("dim");
     });
     $("spellInput").blur();
+    if (quiz.mode === "cloze") {
+      const c = clozeOf(w);
+      $("question").innerHTML = `${esc(c.before)}<span class="fill">${esc(c.hit)}</span>${esc(c.after)}`;
+    }
 
     const yours = quiz.mode === "spell" ? $("spellInput").value.trim() : clicked ? clicked.textContent : "";
     $("verdict").textContent = ok ? "正解！" : yours ? `不正解　あなたの答え：${yours}` : "不正解";
     $("sWord").textContent = w.word;
-    $("sMeaning").textContent = `［${w.pos}］${w.meaning}`;
+    $("sMeaning").textContent = `［${w.idiom ? "熟語" : w.pos}］${w.meaning}`;
     $("sExample").textContent = w.example;
     $("nextBtn").textContent = quiz.index + 1 < quiz.items.length ? "次へ" : "結果を見る";
     $("sheet").className = `sheet open ${ok ? "ok" : "ng"}`;
-    if (quiz.mode !== "en2ja" && settings.autoSpeak) speak(w.word);
+    if (quiz.mode !== "en2ja" && quiz.mode !== "listen" && settings.autoSpeak) speak(w.word);
   };
 
   $("spellForm").addEventListener("submit", (e) => {
@@ -235,6 +378,29 @@
   });
   $("giveUpBtn").addEventListener("click", () => { $("spellInput").value = ""; answer(false); });
   $("sSpeak").addEventListener("click", () => speak(quiz.items[quiz.index].word));
+
+  // 単語カード：めくって自己採点
+  const flip = () => {
+    if (quiz.flipped) return;
+    quiz.flipped = true;
+    const w = quiz.items[quiz.index];
+    $("flashBack").innerHTML = `<div class="fb-main">${esc(w.meaning)}</div><div class="fb-sub">${esc(w.example)}</div>`;
+    $("flashBack").className = "flash-back show";
+    $("flipBtn").style.display = "none";
+    $("judgeBtns").classList.add("show");
+  };
+  const judge = (ok) => {
+    if (!quiz.flipped || quiz.answered) return;
+    quiz.answered = true;
+    const w = quiz.items[quiz.index];
+    record(w.id, ok);
+    if (ok) quiz.correct++; else quiz.wrong.push(w);
+    next();
+  };
+  $("flipBtn").addEventListener("click", flip);
+  $("question").addEventListener("click", () => { if (quiz && quiz.mode === "flash") flip(); });
+  $("flashOk").addEventListener("click", () => judge(true));
+  $("flashNg").addEventListener("click", () => judge(false));
 
   const next = () => {
     if (!quiz.answered) return;
@@ -249,9 +415,15 @@
     showResult();
   });
 
-  // PC向けキーボード操作：1〜4で回答、Enterで次へ
+  // PC向けキーボード操作
   document.addEventListener("keydown", (e) => {
     if (!quiz || !$("quiz").classList.contains("active")) return;
+    if (quiz.mode === "flash" && e.target.tagName !== "INPUT") {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
+      if (e.key === "ArrowRight") judge(true);
+      if (e.key === "ArrowLeft") judge(false);
+      return;
+    }
     if (quiz.answered && e.key === "Enter") { e.preventDefault(); next(); return; }
     if (e.target.tagName === "INPUT") return;
     if (!quiz.answered && /^[1-4]$/.test(e.key)) {
@@ -276,13 +448,7 @@
     setRing(ring, 0);
     requestAnimationFrame(() => requestAnimationFrame(() => setRing(ring, ratio)));
   };
-  $("retryWrongBtn").addEventListener("click", () => {
-    const wrong = quiz.wrong;
-    const saved = settings.count;
-    settings.count = "0";
-    startQuiz(wrong);
-    settings.count = saved;
-  });
+  $("retryWrongBtn").addEventListener("click", () => startQuiz(quiz.wrong, 0));
   $("backBtn").addEventListener("click", () => showView("home"));
 
   // ---------- 単語帳 ----------
@@ -292,7 +458,7 @@
     return `<li>
       <span class="dot ${dot}"></span>
       <div class="wl-main">
-        <div><span class="wl-word">${esc(w.word)}</span><span class="wl-pos">${esc(w.pos)} · ${LEVEL_LABEL[w.level]}</span></div>
+        <div><span class="wl-word">${esc(w.word)}</span><span class="wl-pos">${w.idiom ? "熟語" : esc(w.pos)} · ${LEVEL_LABEL[w.level]}</span></div>
         <div class="wl-mean">${esc(w.meaning)}</div>
         <div class="wl-ex">${esc(w.example)}</div>
       </div>
@@ -302,7 +468,10 @@
   const renderList = () => {
     const q = $("search").value.trim().toLowerCase();
     const list = WORDS.filter((w) =>
-      (listLevel === "all" || (listLevel === "weak" ? isWeak(w.id) : String(w.level) === listLevel)) &&
+      (listLevel === "all" ||
+        (listLevel === "weak" && isWeak(w.id)) ||
+        (listLevel === "idiom" && w.idiom) ||
+        String(w.level) === listLevel) &&
       (!q || w.word.toLowerCase().includes(q) || w.meaning.includes(q)));
     $("listCount").textContent = `${list.length}語`;
     $("wordList").innerHTML = list.map(wordItem).join("");
