@@ -2,113 +2,167 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TOEIC 英単語テスト</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TOEIC 単語</title>
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TOEIC単語">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>TOEIC 英単語テスト</h1>
-    <nav>
-      <button class="tab active" data-view="setup">テスト</button>
-      <button class="tab" data-view="list">単語一覧</button>
-    </nav>
-  </header>
+  <!-- ホーム -->
+  <section id="home" class="view active">
+    <div class="scroll">
+      <header class="page-head">
+        <p class="eyebrow">TOEIC VOCABULARY</p>
+        <h1>今日も1セット。</h1>
+      </header>
 
-  <main>
-    <!-- 設定画面 -->
-    <section id="setup" class="view active">
-      <div class="card">
-        <h2>テストの設定</h2>
-        <label>レベル
-          <select id="level">
-            <option value="all">すべて</option>
-            <option value="1">600点レベル</option>
-            <option value="2">730点レベル</option>
-            <option value="3">860点+レベル</option>
-          </select>
+      <div class="card progress-card">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="ring-bg"/>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="ringFg"/>
+        </svg>
+        <div class="ring-text"><b id="masteredPct">0%</b><span>習得</span></div>
+        <dl class="mini-stats">
+          <div><dt>覚えた</dt><dd id="statMastered">0</dd></div>
+          <div><dt>苦手</dt><dd id="statWeak">0</dd></div>
+          <div><dt>全単語</dt><dd id="statTotal">0</dd></div>
+        </dl>
+      </div>
+
+      <h2 class="label">レベル</h2>
+      <div class="segmented" id="levelSeg">
+        <button data-v="all">すべて</button>
+        <button data-v="1">600</button>
+        <button data-v="2">730</button>
+        <button data-v="3">860+</button>
+      </div>
+
+      <h2 class="label">出題形式</h2>
+      <div class="modes" id="modeSeg">
+        <button data-v="en2ja"><span class="mode-ic">A→あ</span><span>意味を選ぶ</span></button>
+        <button data-v="ja2en"><span class="mode-ic">あ→A</span><span>英単語を選ぶ</span></button>
+        <button data-v="spell"><span class="mode-ic">⌨︎</span><span>スペルを書く</span></button>
+      </div>
+
+      <h2 class="label">問題数</h2>
+      <div class="segmented" id="countSeg">
+        <button data-v="10">10</button>
+        <button data-v="20">20</button>
+        <button data-v="50">50</button>
+        <button data-v="0">全部</button>
+      </div>
+
+      <div class="card list-card">
+        <label class="switch-row">
+          <span>苦手な単語だけ</span>
+          <input type="checkbox" id="weakOnly"><i class="switch"></i>
         </label>
-        <label>出題形式
-          <select id="mode">
-            <option value="en2ja">英語 → 日本語（4択）</option>
-            <option value="ja2en">日本語 → 英語（4択）</option>
-            <option value="spell">日本語 → 英語（スペル入力）</option>
-          </select>
+        <label class="switch-row">
+          <span>発音を自動再生</span>
+          <input type="checkbox" id="autoSpeak"><i class="switch"></i>
         </label>
-        <label>問題数
-          <select id="count">
-            <option value="10">10問</option>
-            <option value="20" selected>20問</option>
-            <option value="50">50問</option>
-            <option value="0">全部</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="weakOnly"> 苦手な単語だけ（過去に間違えた単語）</label>
-        <label class="check"><input type="checkbox" id="autoSpeak" checked> 英単語を読み上げる</label>
-        <button id="startBtn" class="primary">スタート</button>
-        <p id="setupInfo" class="muted"></p>
       </div>
-      <div class="card">
-        <h2>学習の記録</h2>
-        <div id="stats"></div>
-        <button id="resetBtn" class="ghost">記録をリセット</button>
-      </div>
-    </section>
 
-    <!-- 出題画面 -->
-    <section id="quiz" class="view">
-      <div class="card">
-        <div class="progress"><div id="progressBar"></div></div>
-        <p id="qNum" class="muted"></p>
-        <div id="question" class="question"></div>
-        <p id="qPos" class="muted"></p>
-        <div id="choices" class="choices"></div>
-        <form id="spellForm" class="spell hidden">
-          <input id="spellInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英単語を入力">
-          <button type="submit" class="primary">回答</button>
-          <button type="button" id="giveUpBtn" class="ghost">わからない</button>
-        </form>
-        <div id="feedback" class="feedback hidden"></div>
-        <div class="row">
-          <button id="quitBtn" class="ghost">中断</button>
-          <button id="nextBtn" class="primary hidden">次へ</button>
-        </div>
-      </div>
-    </section>
+      <button id="resetBtn" class="link-btn">学習記録をリセット</button>
+    </div>
+    <div class="bottom-action">
+      <button id="startBtn" class="btn-primary">スタート<small id="poolInfo"></small></button>
+    </div>
+  </section>
 
-    <!-- 結果画面 -->
-    <section id="result" class="view">
-      <div class="card">
-        <h2>結果</h2>
-        <p id="score" class="score"></p>
-        <h3>間違えた単語</h3>
-        <ul id="wrongList" class="wordlist"></ul>
-        <div class="row">
-          <button id="retryWrongBtn" class="primary">間違えた単語だけ再テスト</button>
-          <button id="backBtn" class="ghost">設定に戻る</button>
-        </div>
+  <!-- 単語帳 -->
+  <section id="list" class="view">
+    <div class="scroll">
+      <header class="page-head">
+        <p class="eyebrow">WORD LIST</p>
+        <h1>単語帳</h1>
+      </header>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="英語・日本語で検索" autocomplete="off">
       </div>
-    </section>
+      <div class="segmented" id="listLevelSeg">
+        <button data-v="all">すべて</button>
+        <button data-v="1">600</button>
+        <button data-v="2">730</button>
+        <button data-v="3">860+</button>
+        <button data-v="weak">苦手</button>
+      </div>
+      <p id="listCount" class="muted center"></p>
+      <ul id="wordList" class="words"></ul>
+    </div>
+  </section>
 
-    <!-- 単語一覧 -->
-    <section id="list" class="view">
-      <div class="card">
-        <div class="row">
-          <input id="search" type="search" placeholder="検索（英語・日本語）">
-          <select id="listLevel">
-            <option value="all">すべて</option>
-            <option value="1">600点</option>
-            <option value="2">730点</option>
-            <option value="3">860点+</option>
-          </select>
+  <!-- 出題 -->
+  <section id="quiz" class="view">
+    <div class="quiz-top">
+      <button id="quitBtn" class="icon-btn" aria-label="終了">✕</button>
+      <div class="bar"><div id="progressBar"></div></div>
+      <span id="qNum" class="qnum"></span>
+    </div>
+    <div class="quiz-body">
+      <p id="qMeta" class="q-meta"></p>
+      <div id="question" class="question"></div>
+      <button id="qSpeak" class="speak-btn" aria-label="発音を聞く">🔊</button>
+    </div>
+    <div class="quiz-answer">
+      <div id="choices" class="choices"></div>
+      <form id="spellForm" class="spell">
+        <input id="spellInput" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <div class="spell-actions">
+          <button type="button" id="giveUpBtn" class="btn-ghost">わからない</button>
+          <button type="submit" class="btn-primary">答える</button>
         </div>
-        <p id="listCount" class="muted"></p>
-        <ul id="wordList" class="wordlist"></ul>
+      </form>
+    </div>
+
+    <!-- 解答後のシート -->
+    <div id="sheet" class="sheet">
+      <p id="verdict" class="verdict"></p>
+      <div class="sheet-word">
+        <b id="sWord"></b><button id="sSpeak" class="speak-btn small" aria-label="発音">🔊</button>
       </div>
-    </section>
-  </main>
+      <p id="sMeaning" class="s-meaning"></p>
+      <p id="sExample" class="s-example"></p>
+      <button id="nextBtn" class="btn-primary">次へ</button>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result" class="view">
+    <div class="scroll">
+      <div class="result-head">
+        <svg class="ring big" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r="52" class="ring-bg"/>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="resultRing"/>
+        </svg>
+        <div class="ring-text big"><b id="resultPct"></b><span id="resultScore"></span></div>
+        <p id="resultMsg" class="result-msg"></p>
+      </div>
+      <h2 class="label" id="wrongLabel">間違えた単語</h2>
+      <ul id="wrongList" class="words"></ul>
+    </div>
+    <div class="bottom-action two">
+      <button id="backBtn" class="btn-ghost">ホーム</button>
+      <button id="retryWrongBtn" class="btn-primary">間違いを復習</button>
+    </div>
+  </section>
+
+  <!-- タブバー -->
+  <nav class="tabbar" id="tabbar">
+    <button data-view="home" class="active"><span class="tab-ic">◎</span>テスト</button>
+    <button data-view="list"><span class="tab-ic">≡</span>単語帳</button>
+  </nav>
 
   <script src="words.js"></script>
+  <script src="words2.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

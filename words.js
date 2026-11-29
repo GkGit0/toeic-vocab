@@ -346,15 +346,3 @@ const WORDS_RAW = [
   ["touch base with", "句", "～と連絡を取る", "Let's touch base with the client next week.", 3, "オフィス"]
 ];
 
-// 重複を除いてオブジェクト化
-const WORDS = (() => {
-  const seen = new Set();
-  const list = [];
-  for (const [word, pos, meaning, example, level, category] of WORDS_RAW) {
-    const key = word.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    list.push({ id: key, word, pos, meaning, example, level, category });
-  }
-  return list;
-})();
