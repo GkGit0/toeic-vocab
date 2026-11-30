@@ -23,6 +23,8 @@
       typeof WORDS_RAW7 !== "undefined" && WORDS_RAW7,
       typeof WORDS_RAW8 !== "undefined" && WORDS_RAW8,
       typeof WORDS_RAW9 !== "undefined" && WORDS_RAW9,
+      typeof WORDS_RAW10 !== "undefined" && WORDS_RAW10,
+      typeof WORDS_RAW11 !== "undefined" && WORDS_RAW11,
     ];
     for (const l of lists) if (Array.isArray(l)) raw.push(...l);
     const ja = typeof EX_JA !== "undefined" ? EX_JA : {};
