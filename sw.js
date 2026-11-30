@@ -1,5 +1,5 @@
 // オフラインでも使えるようにファイルをキャッシュする
-const CACHE = "toeic-vocab-v4";
+const CACHE = "toeic-vocab-v5";
 const FILES = ["./", "index.html", "style.css", "app.js", "words.js", "words2.js", "words3.js", "words4.js", "words5.js", "words6.js", "words7.js", "words8.js", "words9.js", "examples_ja.js", "manifest.json", "icon-180.png", "icon-192.png"];
 
 self.addEventListener("install", (e) => {

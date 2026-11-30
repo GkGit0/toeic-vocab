@@ -2,8 +2,10 @@
   const STATS_KEY = "toeic-vocab-stats-v1";
   const SETTINGS_KEY = "toeic-vocab-settings-v1";
   const DAILY_KEY = "toeic-vocab-daily-v1";
+  const RESUME_KEY = "toeic-vocab-resume-v1";
+  const MODE_LABEL = { en2ja: "意味を選ぶ", ja2en: "英語を選ぶ", listen: "リスニング", cloze: "例文穴埋め", spell: "スペル", flash: "単語カード" };
+  const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
   const LEVEL_LABEL = { 1: "600点", 2: "730点", 3: "860点+" };
-  const RING_LEN = 2 * Math.PI * 52;
   const $ = (id) => document.getElementById(id);
 
   // ---------- 単語データ（重複を除いて結合） ----------
@@ -106,11 +108,7 @@
     u.rate = rate;
     speechSynthesis.speak(u);
   };
-  const setRing = (el, ratio) => {
-    el.style.strokeDasharray = RING_LEN;
-    el.style.strokeDashoffset = RING_LEN * (1 - Math.max(0, Math.min(1, ratio)));
-    el.style.opacity = ratio > 0 ? 1 : 0;
-  };
+  const setBar = (el, ratio) => { el.style.width = `${Math.max(0, Math.min(1, ratio)) * 100}%`; };
 
   // ---------- 例文穴埋め：例文の中から見出し語（活用形を含む）を探す ----------
   const IRREGULAR = {
@@ -189,9 +187,12 @@
     const mastered = WORDS.filter((w) => isMastered(w.id)).length;
     $("statMastered").textContent = mastered;
     $("statWeak").textContent = WORDS.filter((w) => isWeak(w.id)).length;
-    $("statTotal").textContent = WORDS.length;
-    $("masteredPct").textContent = `${Math.round((mastered / WORDS.length) * 100)}%`;
-    requestAnimationFrame(() => setRing($("ringFg"), mastered / WORDS.length));
+    $("statTotal").textContent = `${WORDS.length.toLocaleString()}語収録`;
+    $("masteredPct").textContent = `${((mastered / WORDS.length) * 100).toFixed(1)}%`;
+    setBar($("masteredBar"), mastered / WORDS.length);
+    const r = loadResume();
+    $("resumeBtn").hidden = !r;
+    if (r) $("resumeInfo").textContent = `${MODE_LABEL[r.mode] || ""} ・ ${r.index + 1}問目から（全${r.ids.length}問）`;
     const t = daily[dayKey()];
     $("todayCount").textContent = t ? t.n : 0;
     $("todayRate").textContent = t && t.n ? `${Math.round((t.ok / t.n) * 100)}%` : "—";
@@ -253,6 +254,30 @@
 
   // ---------- クイズ ----------
   let quiz = null;
+  // 途中の出題を保存して「前回の続きから」で再開できるようにする
+  const saveResume = (nextIndex) => {
+    localStorage.setItem(RESUME_KEY, JSON.stringify({
+      mode: quiz.mode, ids: quiz.items.map((w) => w.id), index: nextIndex,
+      correct: quiz.correct, wrong: quiz.wrong.map((w) => w.id), t: Date.now(),
+    }));
+  };
+  const clearResume = () => localStorage.removeItem(RESUME_KEY);
+  const loadResume = () => {
+    const r = load(RESUME_KEY, null);
+    if (!r || !Array.isArray(r.ids) || !MODE_LABEL[r.mode] || r.index >= r.ids.length) return null;
+    return r;
+  };
+  const byId = new Map(WORDS.map((w) => [w.id, w]));
+  const resumeQuiz = () => {
+    const r = loadResume();
+    if (!r) { renderHome(); return; }
+    const items = r.ids.map((id) => byId.get(id)).filter(Boolean);
+    const done = r.ids.slice(0, r.index).filter((id) => byId.has(id)).length;
+    if (done >= items.length) { clearResume(); renderHome(); return; }
+    quiz = { mode: r.mode, items, index: done, correct: r.correct || 0, wrong: (r.wrong || []).map((id) => byId.get(id)).filter(Boolean), answered: false };
+    showView("quiz");
+    renderQuestion();
+  };
   const MODE_HINT = {
     en2ja: "", ja2en: "", spell: "英語で書いてください",
     listen: "音声を聞いて意味を選んでください", cloze: "空欄に入る語句を選んでください", flash: "意味を思い浮かべてからめくってください",
@@ -263,10 +288,12 @@
     let list = shuffle(words);
     if (settings.weakFirst) list.sort((a, b) => isWeak(b.id) - isWeak(a.id));
     quiz = { mode: settings.mode, items: count > 0 ? list.slice(0, count) : list, index: 0, correct: 0, wrong: [], answered: false };
+    saveResume(0);
     showView("quiz");
     renderQuestion();
   };
   $("startBtn").addEventListener("click", () => startQuiz(pool()));
+  $("resumeBtn").addEventListener("click", resumeQuiz);
 
   const makeChoices = (target, key) => {
     // 熟語なら熟語、単語なら同じ品詞・同じレベルを優先して紛らわしい選択肢にする
@@ -358,6 +385,7 @@
     const w = quiz.items[quiz.index];
     record(w.id, ok);
     if (ok) quiz.correct++; else quiz.wrong.push(w);
+    saveResume(quiz.index + 1);
 
     $("choices").querySelectorAll("button").forEach((b) => {
       b.disabled = true;
@@ -372,7 +400,7 @@
     }
 
     const yours = quiz.mode === "spell" ? $("spellInput").value.trim() : clicked ? clicked.textContent : "";
-    $("verdict").textContent = ok ? "正解！" : yours ? `不正解　あなたの答え：${yours}` : "不正解";
+    $("verdict").textContent = ok ? "正解" : yours ? `不正解　あなたの答え：${yours}` : "不正解";
     $("sWord").textContent = w.word;
     $("sMeaning").textContent = `［${w.idiom ? "熟語" : w.pos}］${w.meaning}`;
     $("sExample").textContent = w.example;
@@ -406,6 +434,7 @@
     const w = quiz.items[quiz.index];
     record(w.id, ok);
     if (ok) quiz.correct++; else quiz.wrong.push(w);
+    saveResume(quiz.index + 1);
     next();
   };
   $("flipBtn").addEventListener("click", flip);
@@ -420,10 +449,13 @@
   };
   $("nextBtn").addEventListener("click", next);
   $("quitBtn").addEventListener("click", () => {
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    $("sheet").className = "sheet";
     const done = quiz.index + (quiz.answered ? 1 : 0);
-    if (done === 0) { showView("home"); return; }
-    quiz.items = quiz.items.slice(0, done);
-    showResult();
+    if (done === 0) clearResume();
+    showView("home");
+    if (done > 0 && done < quiz.items.length) toast("ホームの「前回の続きから」で再開できます");
+    if (done >= quiz.items.length) showResult();
   });
 
   // PC向けキーボード操作
@@ -448,16 +480,15 @@
     $("sheet").className = "sheet";
     const total = quiz.items.length;
     const ratio = total ? quiz.correct / total : 0;
-    $("resultPct").textContent = `${Math.round(ratio * 100)}%`;
-    $("resultScore").textContent = `${quiz.correct} / ${total} 問正解`;
-    $("resultMsg").textContent = ratio === 1 ? "パーフェクト！" : ratio >= 0.8 ? "すばらしい！" : ratio >= 0.6 ? "いい調子です" : "復習して覚えよう";
+    clearResume();
+    $("resultCorrect").textContent = quiz.correct;
+    $("resultTotal").textContent = ` / ${total}問`;
+    $("resultMsg").textContent = `正答率 ${Math.round(ratio * 100)}%` + (quiz.wrong.length ? ` ・ 間違い ${quiz.wrong.length}語` : " ・ 全問正解");
     $("wrongLabel").style.display = quiz.wrong.length ? "" : "none";
     $("wrongList").innerHTML = quiz.wrong.map(wordItem).join("");
     $("retryWrongBtn").style.display = quiz.wrong.length ? "" : "none";
     showView("result");
-    const ring = $("resultRing");
-    setRing(ring, 0);
-    requestAnimationFrame(() => requestAnimationFrame(() => setRing(ring, ratio)));
+    setBar($("resultBar"), ratio);
   };
   $("retryWrongBtn").addEventListener("click", () => startQuiz(quiz.wrong, 0));
   $("backBtn").addEventListener("click", () => showView("home"));
@@ -474,7 +505,7 @@
         <div class="wl-ex">${esc(w.example)}</div>
         <div class="wl-ja">${esc(w.exampleJa)}</div>
       </div>
-      <button class="wl-speak" data-say="${esc(w.word)}" aria-label="発音">🔊</button>
+      <button class="wl-speak" data-say="${esc(w.word)}" aria-label="発音">${SPK}</button>
     </li>`;
   };
   const renderList = () => {
