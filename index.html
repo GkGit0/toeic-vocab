@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <!-- ホーム -->
@@ -69,6 +69,7 @@
       <h2 class="label">出題範囲</h2>
       <div class="segmented" id="targetSeg">
         <button data-v="all">すべて</button>
+        <button data-v="freq">頻出</button>
         <button data-v="new">未学習</button>
         <button data-v="weak">苦手</button>
         <button data-v="review">覚えた</button>
@@ -120,6 +121,7 @@
         <button data-v="2">730</button>
         <button data-v="3">860+</button>
         <button data-v="idiom">熟語</button>
+        <button data-v="freq">頻出</button>
         <button data-v="weak">苦手</button>
       </div>
       <p id="listCount" class="muted center"></p>
@@ -130,9 +132,12 @@
   <!-- 出題 -->
   <section id="quiz" class="view">
     <div class="quiz-top">
-      <button id="quitBtn" class="quit-btn">中断</button>
-      <div class="bar"><div id="progressBar"></div></div>
-      <span id="qNum" class="qnum"></span>
+      <button id="quitBtn" class="top-btn">✕ やめる</button>
+      <div class="bar-wrap">
+        <div class="bar"><div id="progressBar"></div></div>
+        <span id="qNum" class="qnum"></span>
+      </div>
+      <button id="backBtn2" class="top-btn" disabled>↩ 1問戻る</button>
     </div>
     <div class="quiz-body">
       <p id="qMeta" class="q-meta"></p>
@@ -171,7 +176,10 @@
         <p id="sExample" class="s-example"></p>
         <p id="sExampleJa" class="s-example-ja"></p>
       </div>
-      <button id="nextBtn" class="btn-primary">次へ</button>
+      <div class="sheet-actions">
+        <button id="redoBtn" class="btn-ghost">↩ 答え直す</button>
+        <button id="nextBtn" class="btn-primary">次へ</button>
+      </div>
     </div>
   </section>
 
@@ -212,7 +220,10 @@
   <script src="words9.js"></script>
   <script src="words10.js"></script>
   <script src="words11.js"></script>
+  <script src="words12.js"></script>
+  <script src="words13.js"></script>
+  <script src="tsl.js"></script>
   <script src="examples_ja.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

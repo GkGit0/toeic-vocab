@@ -25,15 +25,18 @@
       typeof WORDS_RAW9 !== "undefined" && WORDS_RAW9,
       typeof WORDS_RAW10 !== "undefined" && WORDS_RAW10,
       typeof WORDS_RAW11 !== "undefined" && WORDS_RAW11,
+      typeof WORDS_RAW12 !== "undefined" && WORDS_RAW12,
+      typeof WORDS_RAW13 !== "undefined" && WORDS_RAW13,
     ];
     for (const l of lists) if (Array.isArray(l)) raw.push(...l);
     const ja = typeof EX_JA !== "undefined" ? EX_JA : {};
+    const tsl = typeof TSL_RANK !== "undefined" ? TSL_RANK : {};
     const list = [];
     for (const [word, pos, meaning, example, level, category, exampleJa] of raw) {
       const id = word.toLowerCase();
       if (seen.has(id)) continue;
       seen.add(id);
-      list.push({ id, word, pos, meaning, example, exampleJa: exampleJa || ja[id] || "", level, category, idiom: pos === "句" });
+      list.push({ id, word, pos, meaning, example, exampleJa: exampleJa || ja[id] || "", level, category, idiom: pos === "句", tsl: tsl[id] || 0 });
     }
     return list;
   })();
@@ -54,7 +57,8 @@
 
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const record = (id, ok) => {
-    const s = stats[id] || { ok: 0, ng: 0, streak: 0 };
+    const undo = { id, ok, prev: stats[id] ? { ...stats[id] } : null, day: dayKey() };
+    const s = stats[id] ? { ...stats[id] } : { ok: 0, ng: 0, streak: 0 };
     if (ok) { s.ok++; s.streak++; } else { s.ng++; s.streak = 0; }
     s.last = Date.now();
     stats[id] = s;
@@ -62,6 +66,15 @@
     const d = daily[dayKey()] || { n: 0, ok: 0 };
     d.n++; if (ok) d.ok++;
     daily[dayKey()] = d;
+    saveDaily();
+    return undo;
+  };
+  // 記録を1件取り消す（誤タップ用）
+  const unrecord = (u) => {
+    if (u.prev) stats[u.id] = u.prev; else delete stats[u.id];
+    saveStats();
+    const d = daily[u.day];
+    if (d) { d.n = Math.max(0, d.n - 1); if (u.ok) d.ok = Math.max(0, d.ok - 1); if (!d.n) delete daily[u.day]; }
     saveDaily();
   };
   // 間違えたことがあり、まだ2回連続で正解していない = 苦手 / 2回連続正解 = 覚えた
@@ -182,7 +195,8 @@
     (settings.target === "all" ||
       (settings.target === "new" && !stats[w.id]) ||
       (settings.target === "weak" && isWeak(w.id)) ||
-      (settings.target === "review" && isMastered(w.id))) &&
+      (settings.target === "review" && isMastered(w.id)) ||
+      (settings.target === "freq" && w.tsl > 0)) &&
     (settings.mode !== "cloze" || clozeOf(w)));
 
   const renderHome = () => {
@@ -202,7 +216,7 @@
 
     const n = pool().length;
     const count = Number(settings.count);
-    const empty = { weak: "苦手な単語はまだありません", new: "未学習の単語はありません", review: "覚えた単語はまだありません" };
+    const empty = { freq: "頻出語がありません", weak: "苦手な単語はまだありません", new: "未学習の単語はありません", review: "覚えた単語はまだありません" };
     $("poolInfo").textContent = n ? `対象 ${n}語から ${count && count < n ? count : n}問` : (empty[settings.target] || "対象の単語がありません");
     $("startBtn").disabled = n === 0;
   };
@@ -276,7 +290,7 @@
     const items = r.ids.map((id) => byId.get(id)).filter(Boolean);
     const done = r.ids.slice(0, r.index).filter((id) => byId.has(id)).length;
     if (done >= items.length) { clearResume(); renderHome(); return; }
-    quiz = { mode: r.mode, items, index: done, correct: r.correct || 0, wrong: (r.wrong || []).map((id) => byId.get(id)).filter(Boolean), answered: false };
+    quiz = { mode: r.mode, items, index: done, correct: r.correct || 0, wrong: (r.wrong || []).map((id) => byId.get(id)).filter(Boolean), answered: false, history: [] };
     showView("quiz");
     renderQuestion();
   };
@@ -289,7 +303,7 @@
     const count = countOverride ?? Number(settings.count);
     let list = shuffle(words);
     if (settings.weakFirst) list.sort((a, b) => isWeak(b.id) - isWeak(a.id));
-    quiz = { mode: settings.mode, items: count > 0 ? list.slice(0, count) : list, index: 0, correct: 0, wrong: [], answered: false };
+    quiz = { mode: settings.mode, items: count > 0 ? list.slice(0, count) : list, index: 0, correct: 0, wrong: [], answered: false, history: [] };
     saveResume(0);
     showView("quiz");
     renderQuestion();
@@ -327,6 +341,7 @@
     $("sheet").className = "sheet";
     $("progressBar").style.width = `${(quiz.index / quiz.items.length) * 100}%`;
     $("qNum").textContent = `${quiz.index + 1}/${quiz.items.length}`;
+    $("backBtn2").disabled = !quiz.history.length;
     $("qMeta").textContent = [LEVEL_LABEL[w.level], w.idiom ? "熟語" : w.pos, w.category === "熟語" ? "" : w.category].filter(Boolean).join(" · ");
     $("qHint").textContent = MODE_HINT[mode];
     $("flashBack").className = "flash-back";
@@ -385,9 +400,10 @@
     if (quiz.answered) return;
     quiz.answered = true;
     const w = quiz.items[quiz.index];
-    record(w.id, ok);
+    quiz.history.push({ index: quiz.index, undo: record(w.id, ok) });
     if (ok) quiz.correct++; else quiz.wrong.push(w);
     saveResume(quiz.index + 1);
+    $("backBtn2").disabled = false;
 
     $("choices").querySelectorAll("button").forEach((b) => {
       b.disabled = true;
@@ -434,9 +450,10 @@
     if (!quiz.flipped || quiz.answered) return;
     quiz.answered = true;
     const w = quiz.items[quiz.index];
-    record(w.id, ok);
+    quiz.history.push({ index: quiz.index, undo: record(w.id, ok) });
     if (ok) quiz.correct++; else quiz.wrong.push(w);
     saveResume(quiz.index + 1);
+    $("backBtn2").disabled = false;
     next();
   };
   $("flipBtn").addEventListener("click", flip);
@@ -450,6 +467,22 @@
     if (quiz.index < quiz.items.length) renderQuestion(); else showResult();
   };
   $("nextBtn").addEventListener("click", next);
+
+  // 1問戻る：直前の回答を取り消して、その問題をもう一度出す
+  const goBack = () => {
+    const h = quiz && quiz.history.pop();
+    if (!h) return;
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    unrecord(h.undo);
+    if (h.undo.ok) quiz.correct = Math.max(0, quiz.correct - 1);
+    else { const i = quiz.wrong.map((w) => w.id).lastIndexOf(h.undo.id); if (i >= 0) quiz.wrong.splice(i, 1); }
+    quiz.index = h.index;
+    saveResume(h.index);
+    renderQuestion();
+    toast("直前の回答を取り消しました");
+  };
+  $("backBtn2").addEventListener("click", goBack);
+  $("redoBtn").addEventListener("click", goBack);
   $("quitBtn").addEventListener("click", () => {
     if ("speechSynthesis" in window) speechSynthesis.cancel();
     $("sheet").className = "sheet";
@@ -502,7 +535,7 @@
     return `<li>
       <span class="dot ${dot}"></span>
       <div class="wl-main">
-        <div><span class="wl-word">${esc(w.word)}</span><span class="wl-pos">${w.idiom ? "熟語" : esc(w.pos)} · ${LEVEL_LABEL[w.level]}</span></div>
+        <div><span class="wl-word">${esc(w.word)}</span><span class="wl-pos">${w.idiom ? "熟語" : esc(w.pos)} · ${LEVEL_LABEL[w.level]}</span>${w.tsl ? '<span class="wl-freq">頻出</span>' : ""}</div>
         <div class="wl-mean">${esc(w.meaning)}</div>
         <div class="wl-ex">${esc(w.example)}</div>
         <div class="wl-ja">${esc(w.exampleJa)}</div>
@@ -516,6 +549,7 @@
       (listLevel === "all" ||
         (listLevel === "weak" && isWeak(w.id)) ||
         (listLevel === "idiom" && w.idiom) ||
+        (listLevel === "freq" && w.tsl > 0) ||
         String(w.level) === listLevel) &&
       (!q || w.word.toLowerCase().includes(q) || w.meaning.includes(q) || w.example.toLowerCase().includes(q)));
     $("listCount").textContent = `${list.length}語`;
