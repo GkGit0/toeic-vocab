@@ -317,3 +317,17 @@ input:focus { border-color: var(--accent); }
 .sheet-actions { display: flex; gap: 8px; }
 .sheet-actions .btn-ghost { flex: 0 0 38%; }
 .words .wl-freq { font-size: 10px; margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 700; vertical-align: 2px; }
+
+/* ---------- 「覚えた」印 ---------- */
+.know-btn {
+  margin-top: 14px; padding: 7px 12px; font-size: 13px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--sub);
+}
+.know-btn.on { border-color: var(--ok); color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); font-weight: 700; }
+.know-btn.small { margin: 8px 0 0; padding: 5px 10px; font-size: 12px; }
+.segmented.small { margin-top: 8px; }
+.segmented.small button { font-size: 12px; padding: 7px 2px; }
+.words .wl-btns { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.words .wl-know { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); color: var(--sub); font-size: 15px; font-weight: 700; }
+.words .wl-know.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.words li.known .wl-word, .words li.known .wl-mean { opacity: .55; }

@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
   <!-- ホーム -->
@@ -38,7 +38,7 @@
           <div><span>連続</span><b id="streakDays">0日</b></div>
         </div>
         <div class="meter"><div id="masteredBar"></div></div>
-        <p class="meter-note"><span id="masteredPct">0%</span> 習得</p>
+        <p class="meter-note"><span id="masteredPct">0%</span> 習得<span id="knownNote"></span></p>
       </section>
 
       <h2 class="label">出題形式</h2>
@@ -124,6 +124,11 @@
         <button data-v="freq">頻出</button>
         <button data-v="weak">苦手</button>
       </div>
+      <div class="segmented small" id="listMarkSeg">
+        <button data-v="all">印：すべて</button>
+        <button data-v="unknown">印なし</button>
+        <button data-v="known">印あり</button>
+      </div>
       <p id="listCount" class="muted center"></p>
       <ul id="wordList" class="words"></ul>
     </div>
@@ -145,6 +150,7 @@
       <div id="question" class="question"></div>
       <div id="flashBack" class="flash-back"></div>
       <button id="qSpeak" class="speak-btn" aria-label="発音を聞く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+      <button id="qKnow" class="know-btn"></button>
     </div>
     <div class="quiz-answer">
       <div id="choices" class="choices"></div>
@@ -171,6 +177,7 @@
         <b id="sWord"></b><button id="sSpeak" class="speak-btn small" aria-label="発音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
       </div>
       <p id="sMeaning" class="s-meaning"></p>
+      <button id="sKnow" class="know-btn small"></button>
       <div class="s-explain">
         <p class="s-label">例文</p>
         <p id="sExample" class="s-example"></p>
@@ -224,6 +231,6 @@
   <script src="words13.js"></script>
   <script src="tsl.js"></script>
   <script src="examples_ja.js"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

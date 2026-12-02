@@ -3,6 +3,7 @@
   const SETTINGS_KEY = "toeic-vocab-settings-v1";
   const DAILY_KEY = "toeic-vocab-daily-v1";
   const RESUME_KEY = "toeic-vocab-resume-v1";
+  const KNOWN_KEY = "toeic-vocab-known-v1";
   const MODE_LABEL = { en2ja: "意味を選ぶ", ja2en: "英語を選ぶ", listen: "リスニング", cloze: "例文穴埋め", spell: "スペル", flash: "単語カード" };
   const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
   const LEVEL_LABEL = { 1: "600点", 2: "730点", 3: "860点+" };
@@ -46,12 +47,16 @@
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   let stats = load(STATS_KEY, {});
   let daily = load(DAILY_KEY, {});
+  let known = load(KNOWN_KEY, {}); // 自分で「覚えた」印をつけた単語（出題しない）
   const settings = Object.assign(
     { level: "all", mode: "en2ja", count: "20", kind: "all", target: "all", autoSpeak: true, weakFirst: false },
     load(SETTINGS_KEY, {})
   );
   if (settings.weakOnly) { settings.target = "weak"; delete settings.weakOnly; } // 旧設定からの移行
   const saveStats = () => localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  const saveKnown = () => localStorage.setItem(KNOWN_KEY, JSON.stringify(known));
+  const isKnown = (id) => !!known[id];
+  const toggleKnown = (id) => { if (known[id]) delete known[id]; else known[id] = Date.now(); saveKnown(); return !!known[id]; };
   const saveDaily = () => localStorage.setItem(DAILY_KEY, JSON.stringify(daily));
   const saveSettings = () => localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 
@@ -190,6 +195,7 @@
 
   // ---------- ホーム ----------
   const pool = () => WORDS.filter((w) =>
+    !known[w.id] &&
     (settings.level === "all" || String(w.level) === settings.level) &&
     (settings.kind === "all" || (settings.kind === "idiom") === w.idiom) &&
     (settings.target === "all" ||
@@ -200,7 +206,9 @@
     (settings.mode !== "cloze" || clozeOf(w)));
 
   const renderHome = () => {
-    const mastered = WORDS.filter((w) => isMastered(w.id)).length;
+    const mastered = WORDS.filter((w) => isMastered(w.id) || isKnown(w.id)).length;
+    const nKnown = WORDS.filter((w) => isKnown(w.id)).length;
+    $("knownNote").textContent = nKnown ? ` ・ 印をつけた${nKnown}語は出題しません` : "";
     $("statMastered").textContent = mastered;
     $("statWeak").textContent = WORDS.filter((w) => isWeak(w.id)).length;
     $("statTotal").textContent = `${WORDS.length.toLocaleString()}語収録`;
@@ -233,7 +241,7 @@
 
   // 記録の引き継ぎ（PC ⇄ iPhone）
   $("exportBtn").addEventListener("click", async () => {
-    const code = "TOEIC1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ stats, daily }))));
+    const code = "TOEIC1:" + btoa(unescape(encodeURIComponent(JSON.stringify({ stats, daily, known }))));
     try {
       await navigator.clipboard.writeText(code);
       toast("記録をコピーしました。別の端末で「読み込む」に貼り付けてください");
@@ -255,7 +263,8 @@
       for (const [d, v] of Object.entries(data.daily || {})) {
         if (!daily[d] || v.n > daily[d].n) daily[d] = v;
       }
-      saveStats(); saveDaily(); renderHome();
+      for (const [id, t] of Object.entries(data.known || {})) if (!known[id]) known[id] = t;
+      saveStats(); saveDaily(); saveKnown(); renderHome();
       toast("学習記録を読み込みました");
     } catch {
       alert("読み込めませんでした。コードが正しいか確認してください。");
@@ -263,8 +272,8 @@
   });
   $("resetBtn").addEventListener("click", () => {
     if (!confirm("学習記録をすべて消去しますか？（元に戻せません）")) return;
-    stats = {}; daily = {};
-    saveStats(); saveDaily(); renderHome();
+    stats = {}; daily = {}; known = {};
+    saveStats(); saveDaily(); saveKnown(); renderHome();
     toast("リセットしました");
   });
 
@@ -301,7 +310,8 @@
 
   const startQuiz = (words, countOverride) => {
     const count = countOverride ?? Number(settings.count);
-    let list = shuffle(words);
+    let list = shuffle(words.filter((w) => !known[w.id]));
+    if (!list.length) { toast("出題できる単語がありません（すべて印がついています）"); return; }
     if (settings.weakFirst) list.sort((a, b) => isWeak(b.id) - isWeak(a.id));
     quiz = { mode: settings.mode, items: count > 0 ? list.slice(0, count) : list, index: 0, correct: 0, wrong: [], answered: false, history: [] };
     saveResume(0);
@@ -342,6 +352,7 @@
     $("progressBar").style.width = `${(quiz.index / quiz.items.length) * 100}%`;
     $("qNum").textContent = `${quiz.index + 1}/${quiz.items.length}`;
     $("backBtn2").disabled = !quiz.history.length;
+    paintKnow();
     $("qMeta").textContent = [LEVEL_LABEL[w.level], w.idiom ? "熟語" : w.pos, w.category === "熟語" ? "" : w.category].filter(Boolean).join(" · ");
     $("qHint").textContent = MODE_HINT[mode];
     $("flashBack").className = "flash-back";
@@ -423,6 +434,7 @@
     $("sMeaning").textContent = `［${w.idiom ? "熟語" : w.pos}］${w.meaning}`;
     $("sExample").textContent = w.example;
     $("sExampleJa").textContent = w.exampleJa;
+    paintKnow();
     $("nextBtn").textContent = quiz.index + 1 < quiz.items.length ? "次へ" : "結果を見る";
     $("sheet").className = `sheet open ${ok ? "ok" : "ng"}`;
     if (quiz.mode !== "en2ja" && quiz.mode !== "listen" && settings.autoSpeak) speak(w.word);
@@ -467,6 +479,31 @@
     if (quiz.index < quiz.items.length) renderQuestion(); else showResult();
   };
   $("nextBtn").addEventListener("click", next);
+
+  // 「覚えた」印：つけた単語は今後出題しない
+  const paintKnow = () => {
+    const on = isKnown(quiz.items[quiz.index].id);
+    for (const id of ["qKnow", "sKnow"]) {
+      $(id).classList.toggle("on", on);
+      $(id).textContent = on ? "✓ 印あり（タップで解除）" : "✓ もう覚えた（今後出さない）";
+    }
+  };
+  const onKnow = () => {
+    const w = quiz.items[quiz.index];
+    const on = toggleKnown(w.id);
+    if (on && !quiz.answered) {
+      // 答える前に印をつけたら、この問題は飛ばして次へ
+      quiz.items.splice(quiz.index, 1);
+      saveResume(quiz.index);
+      toast(`「${w.word}」に印をつけました。今後は出題しません`);
+      if (quiz.index < quiz.items.length) renderQuestion(); else if (quiz.items.length) showResult(); else { clearResume(); showView("home"); }
+      return;
+    }
+    paintKnow();
+    toast(on ? `「${w.word}」に印をつけました。今後は出題しません` : "印を外しました");
+  };
+  $("qKnow").addEventListener("click", onKnow);
+  $("sKnow").addEventListener("click", onKnow);
 
   // 1問戻る：直前の回答を取り消して、その問題をもう一度出す
   const goBack = () => {
@@ -530,9 +567,10 @@
 
   // ---------- 単語帳 ----------
   let listLevel = "all";
+  let listMark = "all";
   const wordItem = (w) => {
-    const dot = isMastered(w.id) ? "ok" : isWeak(w.id) ? "ng" : "";
-    return `<li>
+    const dot = isKnown(w.id) || isMastered(w.id) ? "ok" : isWeak(w.id) ? "ng" : "";
+    return `<li class="${isKnown(w.id) ? "known" : ""}">
       <span class="dot ${dot}"></span>
       <div class="wl-main">
         <div><span class="wl-word">${esc(w.word)}</span><span class="wl-pos">${w.idiom ? "熟語" : esc(w.pos)} · ${LEVEL_LABEL[w.level]}</span>${w.tsl ? '<span class="wl-freq">頻出</span>' : ""}</div>
@@ -540,7 +578,10 @@
         <div class="wl-ex">${esc(w.example)}</div>
         <div class="wl-ja">${esc(w.exampleJa)}</div>
       </div>
-      <button class="wl-speak" data-say="${esc(w.word)}" aria-label="発音">${SPK}</button>
+      <div class="wl-btns">
+        <button class="wl-speak" data-say="${esc(w.word)}" aria-label="発音">${SPK}</button>
+        <button class="wl-know${isKnown(w.id) ? " on" : ""}" data-know="${esc(w.id)}" aria-label="覚えた印">✓</button>
+      </div>
     </li>`;
   };
   const renderList = () => {
@@ -551,6 +592,7 @@
         (listLevel === "idiom" && w.idiom) ||
         (listLevel === "freq" && w.tsl > 0) ||
         String(w.level) === listLevel) &&
+      (listMark === "all" || (listMark === "known") === isKnown(w.id)) &&
       (!q || w.word.toLowerCase().includes(q) || w.meaning.includes(q) || w.example.toLowerCase().includes(q)));
     $("listCount").textContent = `${list.length}語`;
     $("wordList").innerHTML = list.map(wordItem).join("");
@@ -558,9 +600,17 @@
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-say]");
     if (b) speak(b.dataset.say);
+    const k = e.target.closest("[data-know]");
+    if (k) {
+      const on = toggleKnown(k.dataset.know);
+      k.classList.toggle("on", on);
+      k.closest("li").classList.toggle("known", on);
+      toast(on ? "印をつけました。今後は出題しません" : "印を外しました");
+    }
   });
   $("search").addEventListener("input", renderList);
   bindSeg("listLevelSeg", () => listLevel, (v) => { listLevel = v; renderList(); });
+  bindSeg("listMarkSeg", () => listMark, (v) => { listMark = v; renderList(); });
 
   // ---------- オフライン対応 ----------
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
