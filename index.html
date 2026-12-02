@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
   <!-- ホーム -->
@@ -23,11 +23,6 @@
         <h1>TOEIC単語</h1>
         <span id="statTotal" class="head-sub"></span>
       </header>
-
-      <button id="resumeBtn" class="resume" hidden>
-        <span class="resume-main"><b>前回の続きから</b><small id="resumeInfo"></small></span>
-        <span class="resume-arrow" aria-hidden="true">›</span>
-      </button>
 
       <section class="summary">
         <div class="sum-row">
@@ -101,7 +96,8 @@
         <button class="row-btn danger" id="resetBtn">学習記録をリセット</button>
       </div>
     </div>
-    <div class="bottom-action">
+    <div class="bottom-action home-action">
+      <button id="resumeBtn" class="btn-ghost resume" hidden>続きから<small id="resumeInfo"></small></button>
       <button id="startBtn" class="btn-primary">はじめる<small id="poolInfo"></small></button>
     </div>
   </section>
@@ -231,6 +227,6 @@
   <script src="words13.js"></script>
   <script src="tsl.js"></script>
   <script src="examples_ja.js"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

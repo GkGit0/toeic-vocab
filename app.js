@@ -216,7 +216,7 @@
     setBar($("masteredBar"), mastered / WORDS.length);
     const r = loadResume();
     $("resumeBtn").hidden = !r;
-    if (r) $("resumeInfo").textContent = `${MODE_LABEL[r.mode] || ""} ・ ${r.index + 1}問目から（全${r.ids.length}問）`;
+    if (r) $("resumeInfo").textContent = `${MODE_LABEL[r.mode] || ""} ${r.index + 1}/${r.ids.length}問`;
     const t = daily[dayKey()];
     $("todayCount").textContent = t ? t.n : 0;
     $("todayRate").textContent = t && t.n ? `${Math.round((t.ok / t.n) * 100)}%` : "—";
