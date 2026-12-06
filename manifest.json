@@ -1,11 +1,11 @@
 {
-  "name": "TOEIC 英単語テスト",
+  "name": "TOEIC 厳選単語帳",
   "short_name": "TOEIC単語",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f6f2",
-  "theme_color": "#23466e",
+  "background_color": "#f6f4ef",
+  "theme_color": "#1e3a5f",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
