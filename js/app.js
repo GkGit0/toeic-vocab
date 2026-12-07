@@ -8,6 +8,7 @@ import { createQuizEngine, MODE_LABEL } from './quiz.js';
 import { ensureVoicesReady, getEnglishVoices, speakText } from './speech.js';
 import { createStore } from './store.js';
 import { createVocabList } from './vocab-list.js';
+import { createGrammar } from './grammar.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -46,15 +47,17 @@ async function boot() {
 
   let vocabList = null;
   let quizEngine = null;
+  let grammar = null;
 
   const showView = (name) => {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === name));
-    $('tabbar').classList.toggle('hidden', name === 'quiz' || name === 'result');
+    $('tabbar').classList.toggle('hidden', ['quiz', 'result', 'gquiz', 'gresult'].includes(name));
     document
       .querySelectorAll('#tabbar button')
       .forEach((b) => b.classList.toggle('active', b.dataset.view === name));
     if (name === 'home') renderHome();
     if (name === 'list') vocabList?.render();
+    if (name === 'grammar') grammar?.render();
   };
 
   const getFilteredPool = () => {
@@ -164,6 +167,8 @@ async function boot() {
     onToast: showToast,
     renderWrongItem: vocabList.renderItem,
   });
+
+  grammar = createGrammar({ store, showView, onToast: showToast });
 
   // Tab navigation
   document.querySelectorAll('#tabbar button').forEach((b) => {
@@ -302,6 +307,7 @@ async function boot() {
     try {
       store.importCode(code);
       renderHome();
+      grammar.render();
       showToast('学習記録を読み込みました');
     } catch {
       alert('コードの形式が正しくありません。');
@@ -312,6 +318,7 @@ async function boot() {
     if (!confirm('学習記録をすべてリセットしますか？（元に戻せません）')) return;
     store.resetAll();
     renderHome();
+    grammar.render();
     closeModal();
     showToast('学習記録をリセットしました');
   });
