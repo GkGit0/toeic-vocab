@@ -10,7 +10,7 @@
  *   の出力で PASS_HASH を置き換える（全端末で再入力が必要になる）。
  */
 
-const PASS_HASH = 'b56d95055bcc79a399a134273a2c271880ef297baa56509db72fb460d093b01c';
+const PASS_HASH = 'b2efc1067ffb1b12a47c87f8598e77d2512c422e453eda2cc8832d5434ad53ef';
 const SALT = 'toeic-gate:';
 const KEY = 'toeic-gate-v1';
 
