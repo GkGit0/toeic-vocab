@@ -9,6 +9,7 @@ import { ensureVoicesReady, getEnglishVoices, speakText } from './speech.js';
 import { createStore } from './store.js';
 import { createVocabList } from './vocab-list.js';
 import { createGrammar } from './grammar.js';
+import { passGate } from './gate.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,6 +40,7 @@ function bindSegmented(containerId, getter, setter) {
 }
 
 async function boot() {
+  await passGate();
   const res = await fetch('./data/vocab.json');
   if (!res.ok) throw new Error(`Failed to load vocab.json (${res.status})`);
   const payload = await res.json();
