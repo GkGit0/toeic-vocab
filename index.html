@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TOEIC 厳選単語帳</title>
-  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121315" media="(prefers-color-scheme: dark)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/style.css?v=27">
 </head>
 <body>
   <!-- ホーム -->
@@ -29,14 +29,23 @@
         </button>
       </header>
 
-      <!-- 全体サマリー -->
-      <section class="summary">
-        <div class="sum-row">
-          <div><span>習得</span><b id="statMastered">0</b></div>
-          <div><span>要復習</span><b id="statDue">0</b></div>
-          <div><span>苦手</span><b id="statWeak">0</b></div>
-          <div><span>今日</span><b id="todayCount">0</b></div>
-          <div><span>連続</span><b id="streakDays">0日</b></div>
+      <!-- 今日カード（ホームの主役） -->
+      <section class="today-card">
+        <div class="today-top">
+          <div>
+            <span class="today-label">今日の復習</span>
+            <div class="today-num"><b id="statDue">0</b><span>語</span></div>
+          </div>
+          <div class="streak" title="連続学習日数">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-1.5.5-2.5 1.5-3.5C9.5 9 11 9.5 11 11c1-2 1-5 1-9Z"/><path d="M8 14a4 4 0 0 0 8 0"/></svg>
+            <b id="streakDays">0日</b>
+            <small>連続</small>
+          </div>
+        </div>
+        <div class="today-stats">
+          <div>今日 <b id="todayCount">0</b>問</div>
+          <div>習得 <b id="statMastered">0</b></div>
+          <div>苦手 <b id="statWeak">0</b></div>
         </div>
         <div class="meter"><div id="masteredBar"></div></div>
         <div class="meter-row">
@@ -82,12 +91,12 @@
 
       <h2 class="label">学習モード</h2>
       <div class="modes" id="modeSeg">
-        <button type="button" data-v="en2ja"><b>意味を選ぶ</b><small>英語 → 日本語 4択</small></button>
-        <button type="button" data-v="ja2en"><b>英語を選ぶ</b><small>日本語 → 英語 4択</small></button>
-        <button type="button" data-v="listen"><b>リスニング</b><small>音声だけで意味を選ぶ</small></button>
-        <button type="button" data-v="cloze"><b>例文穴埋め</b><small>Part 5形式で実戦</small></button>
-        <button type="button" data-v="flash"><b>単語カード</b><small>めくって自己採点</small></button>
-        <button type="button" data-v="spell"><b>スペル入力</b><small>書いて正確に定着</small></button>
+        <button type="button" data-v="en2ja"><i class="m-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7M7.5 5v1.5c0 3-2 5.5-4 6.5"/><path d="M5 9c1 2 3 3.5 5.5 4"/><path d="m13 20 4-9 4 9M14.5 17h5"/></svg></i><b>意味を選ぶ</b><small>英語 → 日本語 4択</small></button>
+        <button type="button" data-v="ja2en"><i class="m-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20l4-9 4 9M4.5 17h5"/><path d="M14 5h7M17.5 5v1.5c0 3-2 5.5-4 6.5"/><path d="M15 9c1 2 3 3.5 5.5 4"/></svg></i><b>英語を選ぶ</b><small>日本語 → 英語 4択</small></button>
+        <button type="button" data-v="listen"><i class="m-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg></i><b>リスニング</b><small>音声だけで意味を選ぶ</small></button>
+        <button type="button" data-v="cloze"><i class="m-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h4M16 12h4M4 17h10"/><rect x="9" y="10" width="6" height="4" rx="1"/></svg></i><b>例文穴埋め</b><small>Part 5形式で実戦</small></button>
+        <button type="button" data-v="flash"><i class="m-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="14" height="13" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v11"/></svg></i><b>単語カード</b><small>めくって自己採点</small></button>
+        <button type="button" data-v="spell"><i class="m-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></i><b>スペル入力</b><small>書いて正確に定着</small></button>
       </div>
 
       <h2 class="label">出題対象</h2>
@@ -257,6 +266,115 @@
     </div>
   </section>
 
+  <!-- 文法（ホーム） -->
+  <section id="grammar" class="view" aria-label="文法">
+    <div class="scroll">
+      <header class="page-head">
+        <div>
+          <h1>文法ドリル</h1>
+          <p id="gStatTotal" class="head-sub">読み込み中...</p>
+        </div>
+      </header>
+
+      <section class="summary">
+        <div class="sum-row g4">
+          <div><span>回答済</span><b id="gStatDone">0</b></div>
+          <div><span>正解中</span><b id="gStatOk">0</b></div>
+          <div><span>要復習</span><b id="gStatWrong">0</b></div>
+          <div><span>累計正答率</span><b id="gStatRate">—</b></div>
+        </div>
+        <div class="meter"><div id="gBar"></div></div>
+        <div class="meter-row">
+          <span class="muted">直近の回答が正解の問題の割合</span>
+          <span class="meter-note"><strong id="gPct">0%</strong></span>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h2 class="label">目次</h2>
+        <div class="quick-pills">
+          <button type="button" id="gScopeAll">全問から出題</button>
+        </div>
+      </div>
+      <p class="g-toc-note">分野名をタップするとその分野をまとめて、単元・セットをタップするとそこだけを出題します。</p>
+      <div class="g-toc" id="gToc"></div>
+
+      <h2 class="label">出題対象</h2>
+      <div class="segmented" id="gTargetSeg">
+        <button type="button" data-v="all">すべて</button>
+        <button type="button" data-v="new">未回答</button>
+        <button type="button" data-v="wrong">間違えた問題</button>
+      </div>
+
+      <h2 class="label">出題順</h2>
+      <div class="segmented" id="gOrderSeg">
+        <button type="button" data-v="seq">番号順</button>
+        <button type="button" data-v="random">ランダム</button>
+      </div>
+
+      <h2 class="label">1セットの問題数</h2>
+      <div class="segmented" id="gCountSeg">
+        <button type="button" data-v="10">10問</button>
+        <button type="button" data-v="20">20問</button>
+        <button type="button" data-v="30">30問</button>
+        <button type="button" data-v="0">すべて</button>
+      </div>
+    </div>
+
+    <div class="bottom-action home-action">
+      <button id="gResumeBtn" type="button" class="btn-ghost resume" hidden>続きから<small id="gResumeInfo"></small></button>
+      <button id="gStartBtn" type="button" class="btn-primary">文法トレーニング開始<small id="gPoolInfo"></small></button>
+    </div>
+  </section>
+
+  <!-- 文法（出題） -->
+  <section id="gquiz" class="view" aria-label="文法問題">
+    <div class="quiz-top">
+      <button id="gQuitBtn" type="button" class="top-btn">✕ やめる</button>
+      <div class="bar-wrap">
+        <div class="bar"><div id="gProgressBar" class="pbar"></div></div>
+        <span id="gNum" class="qnum"></span>
+      </div>
+    </div>
+    <div class="scroll g-scroll">
+      <div id="gMeta" class="q-meta"></div>
+      <p id="gStem" class="question cloze g-stem"></p>
+      <div id="gChoices" class="choices g-choices"></div>
+
+      <div id="gExplain" class="g-explain" hidden>
+        <div class="sheet-top">
+          <p id="gVerdict" class="verdict"></p>
+          <button id="gSpeakBtn" type="button" class="mini-speak">英文を聞く</button>
+        </div>
+        <p id="gAnswer" class="g-answer"></p>
+        <p id="gExplainText" class="g-exp-text"></p>
+        <p class="s-label">和訳</p>
+        <p id="gJa" class="g-ja"></p>
+      </div>
+    </div>
+    <div id="gNextWrap" class="bottom-action g-next" hidden>
+      <button id="gNextBtn" type="button" class="btn-primary">次へ</button>
+    </div>
+  </section>
+
+  <!-- 文法（結果） -->
+  <section id="gresult" class="view" aria-label="文法結果">
+    <div class="scroll">
+      <div class="result-head">
+        <p class="result-label">文法トレーニング結果</p>
+        <p class="result-score"><b id="gResultCorrect"></b><span id="gResultTotal"></span></p>
+        <div class="meter big"><div id="gResultBar"></div></div>
+        <p id="gResultMsg" class="result-msg"></p>
+      </div>
+      <h2 class="label" id="gWrongLabel">間違えた問題</h2>
+      <ul id="gWrongList" class="words g-wrong-list"></ul>
+    </div>
+    <div class="bottom-action two">
+      <button id="gBackBtn" type="button" class="btn-ghost">文法ホーム</button>
+      <button id="gRetryBtn" type="button" class="btn-primary">間違いを解き直す</button>
+    </div>
+  </section>
+
   <!-- 設定モーダル -->
   <div id="settingsModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-backdrop" id="closeSettingsBackdrop"></div>
@@ -320,12 +438,13 @@
 
   <!-- タブバー -->
   <nav class="tabbar" id="tabbar">
-    <button type="button" data-view="home" class="active">トレーニング</button>
-    <button type="button" data-view="list">単語帳</button>
+    <button type="button" data-view="home" class="active"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>トレーニング</button>
+    <button type="button" data-view="grammar"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/><path d="M9 8h6M9 12h4"/></svg></span>文法</button>
+    <button type="button" data-view="list"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>単語帳</button>
   </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=22"></script>
+  <script type="module" src="js/app.js?v=27"></script>
 </body>
 </html>

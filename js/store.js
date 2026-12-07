@@ -9,6 +9,8 @@ const SETTINGS_KEY = 'toeic-vocab-settings-v2';
 const DAILY_KEY = 'toeic-vocab-daily-v1';
 const KNOWN_KEY = 'toeic-vocab-known-v1';
 const RESUME_KEY = 'toeic-vocab-resume-v2';
+const GRAMMAR_STATS_KEY = 'toeic-grammar-stats-v1';
+const GRAMMAR_RESUME_KEY = 'toeic-grammar-resume-v1';
 
 const BOX_DAYS = [0, 1, 3, 7, 14, 30];
 const DAY_MS = 86_400_000;
@@ -94,22 +96,31 @@ export function createStore() {
     const s = stats[id];
     return Boolean(s && s.ng > 0 && (s.box ?? 0) < 2);
   };
+  // 習得＝Box 2 以上（日をまたいだ正解が2回以上必要）。同日の連続正解だけでは習得にしない
   const isMastered = (id) => {
     const s = stats[id];
-    return Boolean(s && ((s.box ?? 0) >= 2 || (s.streak ?? 0) >= 2));
+    return Boolean(s && (s.box ?? 0) >= 2);
   };
+  // 復習期日は「日」単位で判定（昨日21時に解いた語は今日の朝でも期日扱い）
+  const endOfDay = (t) => {
+    const d = new Date(t);
+    d.setHours(24, 0, 0, 0);
+    return d.getTime();
+  };
+  const isDueAt = (s, now) => (s.dueAt ?? 0) < endOfDay(now);
   const isDue = (id, now = Date.now()) => {
     if (known[id]) return false;
     const s = stats[id];
-    return Boolean(s && (s.dueAt ?? 0) <= now);
+    return Boolean(s && isDueAt(s, now));
   };
 
   const formatDueLabel = (id) => {
     if (known[id]) return '除外済み';
     const s = stats[id];
     if (!s) return '未学習';
-    const diffDays = Math.round((s.dueAt - Date.now()) / DAY_MS);
-    if (diffDays <= 0) return '次回復習：今日';
+    const now = Date.now();
+    if (isDueAt(s, now)) return '次回復習：今日';
+    const diffDays = Math.round((endOfDay(s.dueAt) - endOfDay(now)) / DAY_MS);
     return `次回復習：${diffDays}日後 (Box ${s.box})`;
   };
 
@@ -124,8 +135,12 @@ export function createStore() {
     if (ok) {
       cur.ok++;
       cur.streak++;
-      cur.box = Math.min(5, (cur.box ?? 0) + 1);
-      cur.dueAt = now + BOX_DAYS[cur.box] * DAY_MS;
+      // Box を進めるのは初回 or 復習期日が来ているときだけ。
+      // 期日前の正解（同じ日に何度も解く等）は記録のみで間隔を伸ばさない。
+      if (!prev || isDueAt(prev, now)) {
+        cur.box = Math.min(5, (cur.box ?? 0) + 1);
+        cur.dueAt = now + BOX_DAYS[cur.box] * DAY_MS;
+      }
     } else {
       cur.ng++;
       cur.streak = 0;
@@ -184,7 +199,8 @@ export function createStore() {
   const clearResume = () => localStorage.removeItem(RESUME_KEY);
 
   const exportCode = () => {
-    const json = JSON.stringify({ v: 2, stats, daily, known });
+    const grammar = loadJSON(GRAMMAR_STATS_KEY, {});
+    const json = JSON.stringify({ v: 2, stats, daily, known, grammar });
     const bytes = new TextEncoder().encode(json);
     let bin = '';
     for (const b of bytes) bin += String.fromCharCode(b);
@@ -221,6 +237,15 @@ export function createStore() {
       if (!known[id]) known[id] = t;
     }
 
+    if (data.grammar && typeof data.grammar === 'object') {
+      const g = loadJSON(GRAMMAR_STATS_KEY, {});
+      for (const [id, s] of Object.entries(data.grammar)) {
+        const cur = g[id];
+        if (!cur || (s.ok + s.ng) > (cur.ok + cur.ng)) g[id] = s;
+      }
+      localStorage.setItem(GRAMMAR_STATS_KEY, JSON.stringify(g));
+    }
+
     saveStats();
     saveDaily();
     saveKnown();
@@ -234,6 +259,8 @@ export function createStore() {
     saveDaily();
     saveKnown();
     clearResume();
+    localStorage.removeItem(GRAMMAR_STATS_KEY);
+    localStorage.removeItem(GRAMMAR_RESUME_KEY);
   };
 
   return {

@@ -3,7 +3,7 @@
  * answer sheet with example audio playback, and keyboard shortcuts.
  */
 
-import { clozeOf } from './cloze.js';
+import { clozeOf, clozeAdapter } from './cloze.js';
 import { prefetchWordAudio, speakText, stopSpeaking } from './speech.js';
 import { badgeClass, badgeLabel } from './vocab-list.js';
 
@@ -52,28 +52,39 @@ export function createQuizEngine({ words, store, showView, onToast, renderWrongI
   const byId = new Map(words.map((w) => [w.id, w]));
   let quiz = null;
 
-  const makeChoices = (target, key) => {
+  // 返り値: [{ w, label }]。adapt があれば例文の語形に合わせた表示にする（穴埋め用）
+  const makeChoices = (target, key, adapt = null) => {
     const others = words.filter(
       (w) => w.id !== target.id && w[key] !== target[key] && w.idiom === target.idiom,
     );
+    const pref = adapt ? others.filter(adapt.prefer) : [];
     const tiers = [
+      pref.filter((w) => w.pos === target.pos && w.target_score === target.target_score),
+      pref.filter((w) => w.pos === target.pos),
+      pref,
       others.filter((w) => w.pos === target.pos && w.target_score === target.target_score),
       others.filter((w) => w.pos === target.pos),
       others,
       words.filter((w) => w.id !== target.id && w[key] !== target[key]),
     ];
+    const targetLabel = adapt ? adapt.correct : target[key];
     const picked = [];
-    const used = new Set([target[key]]);
-    for (const tier of tiers) {
-      for (const w of shuffle(tier)) {
-        if (picked.length >= 3) break;
-        if (used.has(w[key])) continue;
-        used.add(w[key]);
-        picked.push(w);
+    const used = new Set([targetLabel.toLowerCase()]);
+    const fill = (labelOf) => {
+      for (const tier of tiers) {
+        for (const w of shuffle(tier)) {
+          if (picked.length >= 3) return;
+          if (picked.some((p) => p.w === w)) continue;
+          const label = labelOf(w);
+          if (!label || used.has(label.toLowerCase())) continue;
+          used.add(label.toLowerCase());
+          picked.push({ w, label });
+        }
       }
-      if (picked.length >= 3) break;
-    }
-    return shuffle([target, ...picked]);
+    };
+    if (adapt) fill(adapt.display);
+    if (picked.length < 3) fill((w) => w[key]);
+    return shuffle([{ w: target, label: targetLabel }, ...picked]);
   };
 
   const paintKnow = () => {
@@ -183,10 +194,11 @@ export function createQuizEngine({ words, store, showView, onToast, renderWrongI
       setTimeout(() => input.focus(), 50);
     } else if (uses4) {
       const key = mode === 'en2ja' || mode === 'listen' ? 'meaning' : 'word';
-      for (const c of makeChoices(w, key)) {
+      const adapt = mode === 'cloze' ? clozeAdapter(w) : null;
+      for (const { w: c, label } of makeChoices(w, key, adapt)) {
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = c[key];
+        b.textContent = label;
         b.dataset.id = c.id;
         b.addEventListener('click', () => answer(c.id === w.id, b));
         choices.appendChild(b);
