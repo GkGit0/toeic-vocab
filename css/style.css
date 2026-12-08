@@ -620,3 +620,4 @@ input:focus, select:focus { border-color: var(--text); outline: none; }
 .gate-error { min-height: 1.4em; margin: 8px 0 10px; font-size: 13px; font-weight: 700; color: var(--ng); }
 .gate.shake .gate-box { animation: gate-shake .35s; }
 @keyframes gate-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.switch-note { display: block; margin-top: 3px; font-size: 11px; color: var(--sub); line-height: 1.5; }

@@ -74,6 +74,7 @@ export function createStore() {
       voiceURI: 'auto',
       autoSpeak: true,
       weakFirst: true,
+      mixWithMusic: true, // 音楽を止めずに発音を再生（iPhone）
     },
     loadJSON(SETTINGS_KEY, {}),
   );
