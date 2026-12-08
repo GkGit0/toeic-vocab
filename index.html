@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css?v=30">
+  <link rel="stylesheet" href="css/style.css?v=31">
 </head>
 <body>
   <!-- 合言葉ゲート -->
@@ -418,6 +418,10 @@
             <input type="checkbox" id="nativeAudio"><i class="switch"></i>
           </label>
           <label class="switch-row">
+            <span>音楽を止めずに発音を再生<small class="switch-note">iPhoneで音楽やポッドキャストを流したまま学習できます。オンの間はマナーモードだと発音が鳴りません。</small></span>
+            <input type="checkbox" id="mixWithMusic"><i class="switch"></i>
+          </label>
+          <label class="switch-row">
             <span>出題時に発音を自動再生</span>
             <input type="checkbox" id="autoSpeak"><i class="switch"></i>
           </label>
@@ -458,6 +462,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=30"></script>
+  <script type="module" src="js/app.js?v=31"></script>
 </body>
 </html>

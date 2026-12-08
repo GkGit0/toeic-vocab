@@ -171,6 +171,22 @@ export function stopSpeaking() {
   }
 }
 
+/**
+ * iPhone / iPad（Safari 16.4+）で、他アプリの音楽を止めずに発音を流すかどうか。
+ *  mix=true  → 'ambient'：音楽と重ねて再生（※マナーモード中は発音も鳴らない）
+ *  mix=false → 'auto'   ：従来どおり（発音が鳴ると音楽が止まる）
+ * Audio Session API がないブラウザでは何もしない。
+ */
+export function setMixWithMusic(mix) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.audioSession) {
+      navigator.audioSession.type = mix ? 'ambient' : 'auto';
+    }
+  } catch {
+    /* 未対応 */
+  }
+}
+
 export async function speakText(
   text,
   { accent = 'US', rate = 1.0, nativeAudio = true, voiceURI = 'auto' } = {},

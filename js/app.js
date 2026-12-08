@@ -5,7 +5,7 @@
 
 import { clozeOf } from './cloze.js';
 import { createQuizEngine, MODE_LABEL } from './quiz.js';
-import { ensureVoicesReady, getEnglishVoices, speakText } from './speech.js';
+import { ensureVoicesReady, getEnglishVoices, setMixWithMusic, speakText } from './speech.js';
 import { createStore } from './store.js';
 import { createVocabList } from './vocab-list.js';
 import { createGrammar } from './grammar.js';
@@ -234,13 +234,15 @@ async function boot() {
     store.saveSettings();
   });
 
-  for (const k of ['nativeAudio', 'autoSpeak', 'weakFirst']) {
+  for (const k of ['nativeAudio', 'autoSpeak', 'weakFirst', 'mixWithMusic']) {
     $(k).checked = Boolean(store.settings[k]);
     $(k).addEventListener('change', (e) => {
       store.settings[k] = e.target.checked;
       store.saveSettings();
+      if (k === 'mixWithMusic') setMixWithMusic(e.target.checked);
     });
   }
+  setMixWithMusic(store.settings.mixWithMusic !== false);
 
   const populateVoiceSelect = () => {
     const sel = $('voiceSel');
