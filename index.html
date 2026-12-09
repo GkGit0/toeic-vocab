@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=34">
 </head>
 <body>
   <!-- 合言葉ゲート -->
@@ -380,6 +380,62 @@
     </div>
   </section>
 
+  <!-- 長文（ホーム） -->
+  <section id="reading" class="view" aria-label="長文読解">
+    <div class="scroll">
+      <header class="page-head">
+        <div>
+          <h1>長文読解</h1>
+          <p id="rStatTotal" class="head-sub">読み込み中...</p>
+        </div>
+      </header>
+
+      <section class="summary">
+        <div class="sum-row g3">
+          <div><span>回答済</span><b id="rStatDone">0</b></div>
+          <div><span>正解中</span><b id="rStatOk">0</b></div>
+          <div><span>正答率</span><b id="rStatRate">—</b></div>
+        </div>
+        <div class="meter"><div id="rBar"></div></div>
+        <div class="meter-row">
+          <span class="muted">直近の回答が正解の問題の割合</span>
+          <span class="meter-note"><strong id="rPct">0%</strong></span>
+        </div>
+      </section>
+
+      <div class="r-intros">
+        <button type="button" class="g-intro" id="rNote6Btn">
+          <span class="g-intro-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/></svg></span>
+          <span class="g-intro-title">Part 6 の解き方</span>
+          <span class="g-intro-sub">4つの設問タイプと文挿入</span>
+          <i aria-hidden="true"></i>
+        </button>
+        <button type="button" class="g-intro" id="rNote7Btn">
+          <span class="g-intro-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/></svg></span>
+          <span class="g-intro-title">Part 7 の解き方</span>
+          <span class="g-intro-sub">設問タイプ・言い換え・時間配分</span>
+          <i aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div id="rGroups"></div>
+    </div>
+  </section>
+
+  <!-- 長文（出題） -->
+  <section id="rquiz" class="view" aria-label="長文問題">
+    <div class="quiz-top r-top">
+      <button id="rQuitBtn" type="button" class="top-btn">✕ 一覧</button>
+      <p class="r-top-title"><b id="rTitle"></b></p>
+      <span id="rTimer" class="r-timer">0:00</span>
+    </div>
+    <div class="r-split">
+      <div class="r-passage" id="rPassage"></div>
+      <div class="r-divider"><button type="button" id="rSizeBtn" class="r-size-btn">本文を広く</button></div>
+      <div class="r-qpane" id="rQPane"></div>
+    </div>
+  </section>
+
   <!-- 文法（まとめ） -->
   <section id="gnote" class="view" aria-label="文法まとめ">
     <div class="quiz-top">
@@ -482,11 +538,12 @@
   <nav class="tabbar" id="tabbar">
     <button type="button" data-view="home" class="active"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>トレーニング</button>
     <button type="button" data-view="grammar"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/><path d="M9 8h6M9 12h4"/></svg></span>文法</button>
+    <button type="button" data-view="reading"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5 4.5 8 4.3 12 6c4-1.7 7-1.5 9-.5V19c-2-1-5-1.2-9 .5-4-1.7-7-1.5-9-.5z"/><path d="M12 6v13.5"/></svg></span>長文</button>
     <button type="button" data-view="list"><span class="t-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>単語帳</button>
   </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=33"></script>
+  <script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>

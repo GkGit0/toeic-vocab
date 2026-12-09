@@ -532,4 +532,129 @@ export const NOTES = [
       { t: 'tip', text: 'be ＋形容詞＋前置詞もセットで：be eligible for ／ be responsible for ／ be subject to ／ be likely to do ／ be entitled to' },
     ],
   },
+  // ------------------------------------------------------------------
+  // 長文読解（Part 6・7）のまとめ：長文タブから開く
+  {
+    key: 'part6',
+    group: 'reading',
+    go: 'reading',
+    title: 'Part 6 の解き方',
+    short: '4つの設問タイプと文挿入',
+    blocks: [
+      { t: 'lead', text: 'Part 6 は「Part 5 ＋ 文脈」。空所の文だけでは決まらない問題が多いので、[k:文書の最初から順に読みながら]解く。' },
+      { t: 'h', text: '本番の形' },
+      {
+        t: 'table',
+        head: ['項目', '内容'],
+        rows: [
+          ['問題数', '16問（4つの文書 × 4問）'],
+          ['問題番号', '131〜146'],
+          ['文書', 'Eメール、手紙、社内メモ、お知らせ、広告、記事など'],
+          ['時間の目安', '1文書2分〜2分半、全体で8〜10分'],
+        ],
+      },
+      { t: 'h', text: '4つの設問タイプ' },
+      {
+        t: 'table',
+        head: ['タイプ', '見るところ', '例'],
+        rows: [
+          ['文法', '空所の前後＋文書の日付や前後の文', '「来週から」なら未来形、主語が「される」側なら受動態'],
+          ['語彙', '文書全体の話題', '更新を勧める手紙なら expire（期限が切れる）'],
+          ['つなぎ語', '前の文と後ろの文の関係', '追加なら In addition、逆なら However'],
+          ['文挿入', '前後の文とのつながり', '直後の文の it / there / this が指すもの'],
+        ],
+      },
+      { t: 'tip', text: '時制の問題は、メールの日付（Date）と本文の日付を比べる。3月3日のメールで「3月17日から」なら未来の話。' },
+      { t: 'h', text: 'つなぎ語（副詞）の一覧' },
+      {
+        t: 'table',
+        head: ['関係', '語'],
+        rows: [
+          ['追加', '[d:In addition], [d:Additionally], [d:Moreover], [d:Furthermore], [d:Also]'],
+          ['逆接', '[d:However], [d:Nevertheless], [d:Even so], [d:On the other hand]'],
+          ['結果・理由', '[d:Therefore], [d:As a result], [d:Consequently], [d:For this reason]'],
+          ['例', '[d:For example], [d:For instance]'],
+          ['時', '[d:Meanwhile], [d:In the meantime], [d:Afterward], [d:Then]'],
+          ['代わり・条件', '[d:Instead], [d:Otherwise]'],
+          ['気持ち', '[d:Fortunately]（幸い）, [d:Unfortunately]（あいにく）'],
+        ],
+      },
+      { t: 'tip', text: 'つなぎ語の空所は、空所の前と後ろの文の内容が「同じ方向（追加）」か「反対（逆接）」か「原因→結果」かをまず決める。' },
+      { t: 'h', text: '文挿入のコツ' },
+      {
+        t: 'table',
+        head: ['手順', 'やること'],
+        rows: [
+          ['1', '選択肢の文から「つながりのサイン」を探す（this / these / it / there / also / therefore など）'],
+          ['2', '「直前の文 → 選択肢 → 直後の文」と続けて読み、話題・時・人物が合うか確かめる'],
+          ['3', '本文と矛盾する文、話題がずれる文を消す'],
+        ],
+      },
+      { t: 'tip', text: '選択肢の文は、それだけ読むとどれも自然な英文になっている。必ず前後とつなげて読んで確かめよう。' },
+    ],
+  },
+
+  {
+    key: 'part7',
+    group: 'reading',
+    go: 'reading',
+    title: 'Part 7 の解き方',
+    short: '設問タイプ・言い換え・時間配分',
+    blocks: [
+      { t: 'lead', text: '先に[k:設問]を読んで「何を探すか」を決めてから本文へ。答えの根拠は必ず本文にあり、多くは[k:別の言葉に言い換えられて]いる。' },
+      { t: 'h', text: '本番の形' },
+      {
+        t: 'table',
+        head: ['種類', '構成', '番号'],
+        rows: [
+          ['1文書', '10セット・29問（1文書2〜4問）', '147〜175'],
+          ['2文書', '2セット・10問（各5問）', '176〜185'],
+          ['3文書', '3セット・15問（各5問）', '186〜200'],
+        ],
+      },
+      { t: 'p', text: '文書はメール、手紙、社内メモ、お知らせ、広告、記事・プレスリリース、ウェブページ、請求書や申込書などのフォーム、日程表、レビュー、テキストメッセージ、オンラインチャットなど。' },
+      { t: 'h', text: '設問タイプと解き方' },
+      {
+        t: 'table',
+        head: ['タイプ', '設問の形', '解き方'],
+        rows: [
+          ['目的・主題', 'What is the purpose of 〜? ／ Why was 〜 sent?', '件名・タイトル・最初の段落を見る'],
+          ['詳細', 'According to 〜, what / when / how ...?', '設問のキーワードを本文で探す'],
+          ['推測', 'What is suggested / indicated about 〜? ／ most likely', '本文から確実に言えるものを選ぶ。書かれていない「ありそうなこと」は×'],
+          ['NOT', 'What is NOT mentioned / true?', '選択肢を1つずつ本文と照らし、書かれている3つを消す'],
+          ['同義語', 'The word “〜” in paragraph 2 is closest in meaning to', '辞書の一番の意味ではなく、その文での意味。元の単語と入れ替えて読んでみる'],
+          ['意図', 'At 10:15 A.M., what does X mean when he writes, “〜”?', '発言の直前と直後のやり取りを読む'],
+          ['文挿入', 'In which of the positions marked [1], [2], [3], and [4] ...?', '挿入文の指示語・つなぎ語をヒントに、前後がつながる位置を探す'],
+          ['複数文書', '2つ以上の文書の情報を組み合わせる', '片方で条件（日付・会員か・人数）、もう片方で答えを探す'],
+        ],
+      },
+      { t: 'tip', text: '2文書・3文書では、5問のうち1〜2問が「文書をまたぐ」問題。人名・日付・金額・商品名が2つの文書に出てきたら、そこが狙われやすい。' },
+      { t: 'h', text: 'よくある言い換え' },
+      {
+        t: 'table',
+        head: ['本文', '選択肢'],
+        rows: [
+          ['personal items', 'belongings'],
+          ['a short biography', 'information about himself'],
+          ['the copy shop across the street', 'a nearby business'],
+          ['a copy of your certificate', 'proof of a certification'],
+          ['engine trouble', 'a problem with a boat'],
+          ['ten minutes from the airport', 'convenient for air travelers'],
+        ],
+      },
+      { t: 'tip', text: '本文と同じ単語がそのまま入った選択肢は、ひっかけのことが多い。「意味が同じ」ものを選ぶ。' },
+      { t: 'h', text: '時間配分' },
+      {
+        t: 'table',
+        head: ['種類', '目安'],
+        rows: [
+          ['1文書', '1問あたり1分'],
+          ['2文書', '1セット5〜6分'],
+          ['3文書', '1セット6〜7分'],
+        ],
+      },
+      { t: 'tip', text: '分からない問題に時間をかけすぎない。印をつけて先に進み、最後まで解き終えることを優先する。日付の計算（「請求日から10日以内」など）が必要な問題もあるので、数字は落ち着いて確認する。' },
+    ],
+  },
 ];
+

@@ -9,6 +9,7 @@ import { ensureVoicesReady, getEnglishVoices, setMixWithMusic, speakText } from 
 import { createStore } from './store.js';
 import { createVocabList } from './vocab-list.js';
 import { createGrammar } from './grammar.js';
+import { createReading } from './reading.js';
 import { passGate } from './gate.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,16 +51,18 @@ async function boot() {
   let vocabList = null;
   let quizEngine = null;
   let grammar = null;
+  let reading = null;
 
   const showView = (name) => {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === name));
-    $('tabbar').classList.toggle('hidden', ['quiz', 'result', 'gquiz', 'gresult', 'gnote'].includes(name));
+    $('tabbar').classList.toggle('hidden', ['quiz', 'result', 'gquiz', 'gresult', 'gnote', 'rquiz'].includes(name));
     document
       .querySelectorAll('#tabbar button')
       .forEach((b) => b.classList.toggle('active', b.dataset.view === name));
     if (name === 'home') renderHome();
     if (name === 'list') vocabList?.render();
     if (name === 'grammar') grammar?.render();
+    if (name === 'reading') reading?.render();
   };
 
   const getFilteredPool = () => {
@@ -171,6 +174,7 @@ async function boot() {
   });
 
   grammar = createGrammar({ store, showView, onToast: showToast });
+  reading = createReading({ showView, onToast: showToast, openNote: (key, from) => grammar.openNote(key, from) });
 
   // Tab navigation
   document.querySelectorAll('#tabbar button').forEach((b) => {

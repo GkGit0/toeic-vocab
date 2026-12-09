@@ -443,26 +443,36 @@ export function createGrammar({ store, showView, onToast }) {
 
   // ---------- まとめ ----------
   let noteIndex = 0;
-  const openNote = (key) => {
+  let noteFrom = 'grammar';
+  const sameGroup = (n) => NOTES.filter((x) => (x.group || 'p5') === (n.group || 'p5'));
+  const openNote = (key, from) => {
     const i = NOTES.findIndex((n) => n.key === key);
     if (i < 0) return;
+    if (from) noteFrom = from;
     noteIndex = i;
     const n = NOTES[i];
+    const list = sameGroup(n);
+    const pos = list.indexOf(n);
     stopSpeaking();
-    $('nNum').textContent = `まとめ ${i + 1} / ${NOTES.length}`;
+    $('nBackBtn').textContent = noteFrom === 'reading' ? '← 長文' : '← 文法';
+    $('nNum').textContent = `まとめ ${pos + 1} / ${list.length}`;
     $('nBody').innerHTML = `<header class="n-head"><p class="n-kicker">${esc(n.short)}</p><h1>${esc(n.title)}</h1></header>${n.blocks
       .map(blockHtml)
       .join('')}`;
-    const nextN = NOTES[i + 1];
+    const nextN = list[pos + 1];
     $('nNextBtn').hidden = !nextN;
     if (nextN) $('nNextBtn').textContent = '次のまとめ';
-    $('nPracticeBtn').textContent = n.cat === 'set' ? '実戦セットを解く' : 'この分野の問題を解く';
+    $('nPracticeBtn').textContent = n.go === 'reading' ? '長文の問題を解く' : n.cat === 'set' ? '実戦セットを解く' : 'この分野の問題を解く';
     showView('gnote');
     $('gnote').querySelector('.scroll').scrollTop = 0;
   };
 
   const practiceNote = async () => {
     const n = NOTES[noteIndex];
+    if (n.go === 'reading') {
+      showView('reading');
+      return;
+    }
     try {
       await ensureLoaded();
     } catch {
@@ -480,10 +490,11 @@ export function createGrammar({ store, showView, onToast }) {
     startFromSettings();
   };
 
-  $('gIntroBtn').addEventListener('click', () => openNote('basics'));
-  $('nBackBtn').addEventListener('click', () => showView('grammar'));
+  $('gIntroBtn').addEventListener('click', () => openNote('basics', 'grammar'));
+  $('nBackBtn').addEventListener('click', () => showView(noteFrom));
   $('nNextBtn').addEventListener('click', () => {
-    const nextN = NOTES[noteIndex + 1];
+    const list = sameGroup(NOTES[noteIndex]);
+    const nextN = list[list.indexOf(NOTES[noteIndex]) + 1];
     if (nextN) openNote(nextN.key);
   });
   $('nPracticeBtn').addEventListener('click', practiceNote);
@@ -492,7 +503,7 @@ export function createGrammar({ store, showView, onToast }) {
   const onUnitClick = (e) => {
     const nb = e.target.closest('[data-note]');
     if (nb) {
-      openNote(nb.dataset.note);
+      openNote(nb.dataset.note, 'grammar');
       return;
     }
     const tb = e.target.closest('[data-toggle]');
@@ -581,5 +592,5 @@ export function createGrammar({ store, showView, onToast }) {
     }
   });
 
-  return { render };
+  return { render, openNote };
 }
