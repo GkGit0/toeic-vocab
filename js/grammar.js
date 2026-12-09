@@ -194,16 +194,17 @@ export function createGrammar({ store, showView, onToast }) {
   // set には「解き方」のまとめを結びつける（各分野の個別まとめを優先）
   const noteForCat = (key) => NOTES.find((n) => n.cat === key && n.key !== 'basics') || NOTES.find((n) => n.cat === key);
 
+  const openCats = new Set(); // 単元を開いている分野
+
   const unitCard = (u, stats) => {
     const qs = questions.filter((q) => q.unit === u.name);
     const done = qs.filter((q) => stats[q.id]).length;
     const ok = qs.filter((q) => stats[q.id]?.lastOk).length;
     const wrong = qs.filter((q) => isWrong(stats[q.id])).length;
     const p = Math.round((ok / qs.length) * 100);
-    return `<button type="button" class="g-unit${settings.scope === u.name ? ' on' : ''}" data-unit="${esc(u.name)}">
-      <span class="gu-name">${esc(u.name)}</span>
-      <span class="gu-count">${done}/${qs.length}問${wrong ? ` <em>✕${wrong}</em>` : ''}</span>
-      <span class="meter mini"><span style="width:${p}%"></span></span>
+    return `<button type="button" class="g-unit${settings.scope === u.name ? ' on' : ''}" data-unit="${esc(u.name)}" style="--p:${p}%">
+      <span class="gu-name">${esc(u.name.replace(/^(単元|セット)/, ''))}</span>
+      <span class="gu-count">${done}/${qs.length}${wrong ? ` <em>✕${wrong}</em>` : ''}</span>
     </button>`;
   };
 
@@ -244,27 +245,28 @@ export function createGrammar({ store, showView, onToast }) {
         const range = c.names.length > 1 ? `${c.names[0]}〜${c.names[c.names.length - 1].replace(/^\D+/, '')}` : c.names[0];
         const on = settings.scope === CAT_PREFIX + c.key;
         const unitObjs = c.names.map((n) => units.find((u) => u.name === n));
-        return `<section class="g-cat">
-          <button type="button" class="g-cat-head${on ? ' on' : ''}" data-unit="${CAT_PREFIX}${c.key}">
+        const unitOn = c.names.includes(settings.scope);
+        if (unitOn) openCats.add(c.key);
+        const open = openCats.has(c.key);
+        const note = noteForCat(c.key);
+        const kind = c.key === 'set' ? 'セット' : '単元';
+        return `<section class="g-cat${on || unitOn ? ' on' : ''}">
+          <button type="button" class="g-cat-head" data-unit="${CAT_PREFIX}${c.key}" aria-pressed="${on}">
             <span class="g-cat-no">${i + 1}</span>
             <span class="g-cat-title">${esc(c.title)}</span>
             <span class="g-cat-sub">${esc(range)} ・ ${done}/${qs.length}問</span>
-            <span class="g-cat-pct">${p}%</span>
+            <span class="g-cat-pct">${p}<small>%</small></span>
             <span class="meter mini"><span style="width:${p}%"></span></span>
           </button>
-          ${noteForCat(c.key) ? `<button type="button" class="g-note-link" data-note="${noteForCat(c.key).key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/></svg>${c.key === 'set' ? '解き方を読む' : 'まとめを読む'}</button>` : ''}
-          <div class="g-units">${unitObjs.map((u) => unitCard(u, stats)).join('')}</div>
+          <div class="g-cat-foot">
+            ${note ? `<button type="button" class="g-note-btn" data-note="${note.key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/></svg>${c.key === 'set' ? '解き方' : 'まとめ'}</button>` : ''}
+            <button type="button" class="g-units-toggle" data-toggle="${c.key}" aria-expanded="${open}">${kind}を選ぶ（${c.names.length}）<i aria-hidden="true"></i></button>
+          </div>
+          <div class="g-units"${open ? '' : ' hidden'}>${unitObjs.map((u) => unitCard(u, stats)).join('')}</div>
         </section>`;
       })
       .join('');
     $('gScopeAll').classList.toggle('on', settings.scope === 'all');
-    $('gNotes').innerHTML = NOTES.map(
-      (n, i) => `<button type="button" class="n-card" data-note="${n.key}">
-        <span class="n-card-no">${i + 1}</span>
-        <span class="n-card-title">${esc(n.title)}</span>
-        <span class="n-card-sub">${esc(n.short)}</span>
-      </button>`,
-    ).join('');
 
     paintSeg('gTargetSeg', settings.target);
     paintSeg('gOrderSeg', settings.order);
@@ -478,10 +480,7 @@ export function createGrammar({ store, showView, onToast }) {
     startFromSettings();
   };
 
-  $('gNotes').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-note]');
-    if (b) openNote(b.dataset.note);
-  });
+  $('gIntroBtn').addEventListener('click', () => openNote('basics'));
   $('nBackBtn').addEventListener('click', () => showView('grammar'));
   $('nNextBtn').addEventListener('click', () => {
     const nextN = NOTES[noteIndex + 1];
@@ -494,6 +493,17 @@ export function createGrammar({ store, showView, onToast }) {
     const nb = e.target.closest('[data-note]');
     if (nb) {
       openNote(nb.dataset.note);
+      return;
+    }
+    const tb = e.target.closest('[data-toggle]');
+    if (tb) {
+      const k = tb.dataset.toggle;
+      if (openCats.has(k)) openCats.delete(k);
+      else openCats.add(k);
+      const sec = tb.closest('.g-cat');
+      const open = openCats.has(k);
+      tb.setAttribute('aria-expanded', open);
+      sec.querySelector('.g-units').hidden = !open;
       return;
     }
     const b = e.target.closest('[data-unit]');
