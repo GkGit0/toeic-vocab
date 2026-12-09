@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/style.css?v=31">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body>
   <!-- 合言葉ゲート -->
@@ -304,6 +304,11 @@
       </section>
 
       <div class="section-head">
+        <h2 class="label">まとめ（解く前に読む）</h2>
+      </div>
+      <div class="n-grid" id="gNotes"></div>
+
+      <div class="section-head">
         <h2 class="label">目次</h2>
         <div class="quick-pills">
           <button type="button" id="gScopeAll">全問から出題</button>
@@ -367,6 +372,21 @@
     </div>
     <div id="gNextWrap" class="bottom-action g-next" hidden>
       <button id="gNextBtn" type="button" class="btn-primary">次へ</button>
+    </div>
+  </section>
+
+  <!-- 文法（まとめ） -->
+  <section id="gnote" class="view" aria-label="文法まとめ">
+    <div class="quiz-top">
+      <button id="nBackBtn" type="button" class="top-btn">← 文法</button>
+      <span id="nNum" class="qnum n-num"></span>
+    </div>
+    <div class="scroll n-scroll">
+      <article id="nBody" class="note"></article>
+    </div>
+    <div class="bottom-action two n-action">
+      <button id="nNextBtn" type="button" class="btn-ghost">次のまとめ</button>
+      <button id="nPracticeBtn" type="button" class="btn-primary">この分野の問題を解く</button>
     </div>
   </section>
 
@@ -462,6 +482,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="js/app.js?v=31"></script>
+  <script type="module" src="js/app.js?v=32"></script>
 </body>
 </html>
