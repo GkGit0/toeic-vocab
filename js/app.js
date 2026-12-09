@@ -53,7 +53,7 @@ async function boot() {
 
   const showView = (name) => {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === name));
-    $('tabbar').classList.toggle('hidden', ['quiz', 'result', 'gquiz', 'gresult'].includes(name));
+    $('tabbar').classList.toggle('hidden', ['quiz', 'result', 'gquiz', 'gresult', 'gnote'].includes(name));
     document
       .querySelectorAll('#tabbar button')
       .forEach((b) => b.classList.toggle('active', b.dataset.view === name));

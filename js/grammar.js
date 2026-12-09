@@ -5,6 +5,7 @@
  */
 
 import { speakText, stopSpeaking } from './speech.js';
+import { NOTES } from './notes-data.js';
 
 export const GRAMMAR_STATS_KEY = 'toeic-grammar-stats-v1';
 const SETTINGS_KEY = 'toeic-grammar-settings-v1';
@@ -48,6 +49,41 @@ function shuffle(arr) {
   }
   return a;
 }
+
+// まとめの色付け: [n:名詞] などを <mark> に、___ を空所に
+const fmt = (s) =>
+  esc(s)
+    .replace(/\[([nadvcprk]):([^\]]+)\]/g, (_, k, t) => `<mark class="hl-${k}">${t}</mark>`)
+    .replace(/___/g, '<span class="n-blank"></span>');
+
+const LEGEND = { n: '名詞', a: '形容詞', d: '副詞', v: '動詞', c: '接続詞', p: '前置詞', r: '関係詞・代名詞', k: '注目' };
+
+const blockHtml = (b) => {
+  switch (b.t) {
+    case 'lead':
+      return `<p class="n-lead">${fmt(b.text)}</p>`;
+    case 'h':
+      return `<h3 class="n-h">${fmt(b.text)}</h3>`;
+    case 'p':
+      return `<p class="n-p">${fmt(b.text)}</p>`;
+    case 'tip':
+      return `<p class="n-tip"><b>ポイント</b>${fmt(b.text)}</p>`;
+    case 'legend':
+      return `<p class="n-legend">${b.keys.map((k) => `<mark class="hl-${k}">${LEGEND[k]}</mark>`).join('')}</p>`;
+    case 'ex':
+      return `<div class="n-ex"><p class="n-en">${fmt(b.en)}</p>${b.ja ? `<p class="n-ja">${fmt(b.ja)}</p>` : ''}${
+        b.note ? `<p class="n-exnote">${fmt(b.note)}</p>` : ''
+      }</div>`;
+    case 'table':
+      return `<div class="n-table-wrap"><table class="n-table cols-${b.head.length}"><thead><tr>${b.head
+        .map((h) => `<th>${fmt(h)}</th>`)
+        .join('')}</tr></thead><tbody>${b.rows
+        .map((r) => `<tr>${r.map((c) => `<td>${fmt(c)}</td>`).join('')}</tr>`)
+        .join('')}</tbody></table></div>`;
+    default:
+      return '';
+  }
+};
 
 const stemHtml = (q, fill) => {
   const [before, after] = q.stem.split(BLANK);
@@ -155,6 +191,9 @@ export function createGrammar({ store, showView, onToast }) {
       .forEach((b) => b.classList.toggle('on', b.dataset.v === val));
   };
 
+  // set には「解き方」のまとめを結びつける（各分野の個別まとめを優先）
+  const noteForCat = (key) => NOTES.find((n) => n.cat === key && n.key !== 'basics') || NOTES.find((n) => n.cat === key);
+
   const unitCard = (u, stats) => {
     const qs = questions.filter((q) => q.unit === u.name);
     const done = qs.filter((q) => stats[q.id]).length;
@@ -213,11 +252,19 @@ export function createGrammar({ store, showView, onToast }) {
             <span class="g-cat-pct">${p}%</span>
             <span class="meter mini"><span style="width:${p}%"></span></span>
           </button>
+          ${noteForCat(c.key) ? `<button type="button" class="g-note-link" data-note="${noteForCat(c.key).key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/></svg>${c.key === 'set' ? '解き方を読む' : 'まとめを読む'}</button>` : ''}
           <div class="g-units">${unitObjs.map((u) => unitCard(u, stats)).join('')}</div>
         </section>`;
       })
       .join('');
     $('gScopeAll').classList.toggle('on', settings.scope === 'all');
+    $('gNotes').innerHTML = NOTES.map(
+      (n, i) => `<button type="button" class="n-card" data-note="${n.key}">
+        <span class="n-card-no">${i + 1}</span>
+        <span class="n-card-title">${esc(n.title)}</span>
+        <span class="n-card-sub">${esc(n.short)}</span>
+      </button>`,
+    ).join('');
 
     paintSeg('gTargetSeg', settings.target);
     paintSeg('gOrderSeg', settings.order);
@@ -392,8 +439,63 @@ export function createGrammar({ store, showView, onToast }) {
     renderQuestion();
   };
 
+  // ---------- まとめ ----------
+  let noteIndex = 0;
+  const openNote = (key) => {
+    const i = NOTES.findIndex((n) => n.key === key);
+    if (i < 0) return;
+    noteIndex = i;
+    const n = NOTES[i];
+    stopSpeaking();
+    $('nNum').textContent = `まとめ ${i + 1} / ${NOTES.length}`;
+    $('nBody').innerHTML = `<header class="n-head"><p class="n-kicker">${esc(n.short)}</p><h1>${esc(n.title)}</h1></header>${n.blocks
+      .map(blockHtml)
+      .join('')}`;
+    const nextN = NOTES[i + 1];
+    $('nNextBtn').hidden = !nextN;
+    if (nextN) $('nNextBtn').textContent = '次のまとめ';
+    $('nPracticeBtn').textContent = n.cat === 'set' ? '実戦セットを解く' : 'この分野の問題を解く';
+    showView('gnote');
+    $('gnote').querySelector('.scroll').scrollTop = 0;
+  };
+
+  const practiceNote = async () => {
+    const n = NOTES[noteIndex];
+    try {
+      await ensureLoaded();
+    } catch {
+      onToast('文法データの読み込みに失敗しました');
+      return;
+    }
+    settings.scope = CAT_PREFIX + n.cat;
+    saveSettings();
+    const pool = getPool();
+    if (!pool.length) {
+      // 「未回答」「間違えた問題」で絞って0問なら、分野の全問から出す
+      settings.target = 'all';
+      saveSettings();
+    }
+    startFromSettings();
+  };
+
+  $('gNotes').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-note]');
+    if (b) openNote(b.dataset.note);
+  });
+  $('nBackBtn').addEventListener('click', () => showView('grammar'));
+  $('nNextBtn').addEventListener('click', () => {
+    const nextN = NOTES[noteIndex + 1];
+    if (nextN) openNote(nextN.key);
+  });
+  $('nPracticeBtn').addEventListener('click', practiceNote);
+
   // ---------- イベント ----------
   const onUnitClick = (e) => {
+    const nb = e.target.closest('[data-note]');
+    if (nb) {
+      openNote(nb.dataset.note);
+      return;
+    }
     const b = e.target.closest('[data-unit]');
     if (!b) return;
     settings.scope = settings.scope === b.dataset.unit ? 'all' : b.dataset.unit;
