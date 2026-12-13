@@ -1,5 +1,5 @@
 // Service Worker: オフライン対応キャッシュ（ネットワーク優先）
-const CACHE = "toeic-vocab-v38";
+const CACHE = "toeic-vocab-v39";
 const FILES = [
   "./",
   "./index.html",
