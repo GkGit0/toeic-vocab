@@ -345,5 +345,5 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   const el = $('statTotal');
-  if (el) el.textContent = 'データ読み込みに失敗しました（HTTPサーバー経由で開いてください）';
+  if (el) el.textContent = 'データを読み込めませんでした。少し待ってからアプリを開き直してください';
 });
