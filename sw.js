@@ -1,5 +1,5 @@
 // Service Worker: オフライン対応キャッシュ（ネットワーク優先）
-const CACHE = "toeic-vocab-v39";
+const CACHE = "toeic-vocab-v40";
 const FILES = [
   "./",
   "./index.html",
@@ -24,12 +24,29 @@ const FILES = [
   "./icon-512.png",
 ];
 
+// 中身のある正常な応答かどうか（配信側の不具合で 200 なのに空のファイルが届くことがある）
+async function hasBody(res) {
+  if (!res || !res.ok) return false;
+  const buf = await res.clone().arrayBuffer();
+  return buf.byteLength > 0;
+}
+
+// インストール時：1つでも空・失敗があれば新しい版を入れず、今の版のキャッシュを使い続ける
 self.addEventListener("install", (e) => {
   e.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const got = await Promise.all(
+        FILES.map(async (f) => {
+          const req = new Request(f, { cache: "reload" });
+          const res = await fetch(req);
+          if (!(await hasBody(res))) throw new Error(`empty or failed: ${f}`);
+          return [req, res];
+        }),
+      );
+      const cache = await caches.open(CACHE);
+      await Promise.all(got.map(([req, res]) => cache.put(req, res)));
+      await self.skipWaiting();
+    })(),
   );
 });
 
@@ -42,17 +59,30 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// 取得時：ネットワーク優先。空の応答はキャッシュに保存せず、保存済みの版があればそちらを返す
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
+    (async () => {
+      const cached = () => caches.match(e.request, { ignoreSearch: true });
+      let res;
+      try {
+        res = await fetch(e.request);
+      } catch (err) {
+        const c = await cached();
+        if (c) return c;
+        throw err;
+      }
+      if (await hasBody(res)) {
+        const copy = res.clone();
+        e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
         return res;
-      })
-      .catch(() => caches.match(e.request, { ignoreSearch: true })),
+      }
+      if (res.ok) {
+        const c = await cached();
+        if (c) return c;
+      }
+      return res;
+    })(),
   );
 });
